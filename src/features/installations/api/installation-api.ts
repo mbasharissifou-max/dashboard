@@ -1,0 +1,33 @@
+import { ApiError } from '@/infrastructure/api/errors/api-error';
+import { simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
+import { mockInstallations } from '@/infrastructure/api/adapters/mock/data/installations';
+import { apiConfig } from '@/infrastructure/api/config/api-config';
+import type { Installation } from '@/entities/installation/model/types';
+
+export interface InstallationApi {
+  list(): Promise<Installation[]>;
+  getById(id: string): Promise<Installation>;
+}
+
+class MockInstallationApi implements InstallationApi {
+  private store = mockInstallations.map((i) => ({ ...i }));
+
+  async list() {
+    await simulateLatency();
+    return this.store;
+  }
+
+  async getById(id: string) {
+    await simulateLatency();
+    const found = this.store.find((i) => i.id === id);
+    if (!found) throw ApiError.notFound('Installation');
+    return found;
+  }
+}
+
+function createInstallationApi(): InstallationApi {
+  if (apiConfig.useMockApi) return new MockInstallationApi();
+  throw new Error('Real API adapter not yet implemented.');
+}
+
+export const installationApi = createInstallationApi();
