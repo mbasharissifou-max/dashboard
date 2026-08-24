@@ -6,3 +6,9 @@ export const loginFormSchema = z.object({
 });
 
 export type LoginFormValues = z.infer<typeof loginFormSchema>;
+
+export const resetPasswordFormSchema = z.object({
+  email: z.string().min(1, 'Email is required').email('Enter a valid email address'),
+});
+
+export type ResetPasswordFormValues = z.infer<typeof resetPasswordFormSchema>;

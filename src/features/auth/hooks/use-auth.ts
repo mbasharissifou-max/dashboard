@@ -16,7 +16,7 @@ export function useLogin() {
   });
 }
 
-export function useVerifyEmail() {
+export function useVerifyEmail(mode: 'signup' | 'reset' = 'signup') {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: VerifyEmailPayload) => authApi.verifyEmail(payload),
@@ -25,7 +25,11 @@ export function useVerifyEmail() {
       // Fresh session — make sure no stale cached data from a previous
       // user leaks into the newly authenticated app shell.
       queryClient.clear();
-      toast.success('Email verified', `Welcome, ${session.name}.`);
+      if (mode === 'reset') {
+        toast.success('Identity verified', 'You can now sign in with your account.');
+      } else {
+        toast.success('Email verified', `Welcome, ${session.name}.`);
+      }
     },
   });
 }
@@ -35,6 +39,15 @@ export function useResendCode() {
     mutationFn: (email: string) => authApi.resendCode(email),
     onSuccess: () => {
       toast.success('Code sent', 'Check your email for the new code.');
+    },
+  });
+}
+
+export function useRequestPasswordReset() {
+  return useMutation({
+    mutationFn: (email: string) => authApi.requestPasswordReset(email),
+    onSuccess: () => {
+      toast.success('Code sent', "If that email exists, we've sent a 6-digit code.");
     },
   });
 }

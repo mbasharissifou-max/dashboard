@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 const SESSION_COOKIE = 'houseops-session';
-const AUTH_ROUTES = ['/login', '/verify-email'];
+const AUTH_ROUTES = ['/login', '/verify-email', '/reset-password'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

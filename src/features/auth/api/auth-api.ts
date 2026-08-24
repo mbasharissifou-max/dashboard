@@ -8,6 +8,7 @@ export interface AuthApi {
   login(credentials: LoginCredentials): Promise<LoginResult>;
   verifyEmail(payload: VerifyEmailPayload): Promise<AuthSession>;
   resendCode(email: string): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
 }
 
 class MockAuthApi implements AuthApi {
@@ -52,6 +53,14 @@ class MockAuthApi implements AuthApi {
     await simulateLatency(300, 600);
     // Mock: nothing to actually send. A real backend would email `email` a
     // fresh code here — no request body needed beyond the address itself.
+    void email;
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await simulateLatency(400, 800);
+    // Mock: always "succeeds" without revealing whether the email exists,
+    // which is standard practice for reset-password flows (prevents
+    // account enumeration). A real backend would email an OTP here.
     void email;
   }
 }
