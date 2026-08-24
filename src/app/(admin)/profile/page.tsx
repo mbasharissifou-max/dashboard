@@ -8,6 +8,8 @@ import { Card, CardEyebrow } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { FormField } from '@/shared/ui/form-field';
 import { StatusBadge } from '@/shared/ui/status-badge';
+import { toast } from '@/shared/lib/toast';
+import { logout } from '@/shared/lib/auth';
 import {
   profileFormSchema,
   passwordFormSchema,
@@ -43,10 +45,12 @@ export default function ProfilePage() {
   function onSaveProfile(values: ProfileFormValues) {
     // Wired to the profile mutation once a real backend exists.
     console.info('Saving profile', values);
+    toast.success('Profile updated', 'Your changes have been saved.');
   }
 
   function onUpdatePassword(values: PasswordFormValues) {
     console.info('Updating password', values);
+    toast.success('Password updated', 'Use your new password next time you sign in.');
     passwordForm.reset();
   }
 
@@ -72,6 +76,7 @@ export default function ProfilePage() {
 
             <button
               type="button"
+              onClick={() => logout()}
               className="flex w-full items-center gap-2 rounded-control bg-danger-bg px-4 py-3 text-sm font-bold text-danger hover:bg-danger-bg/70"
             >
               <LogOut className="h-4 w-4" aria-hidden />

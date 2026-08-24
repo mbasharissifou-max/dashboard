@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { verificationApi } from '../api/verification-api';
 import { verificationKeys } from '../api/query-keys';
+import { toast } from '@/shared/lib/toast';
 import type { ListVerificationsParams } from '../api/verification-api.contract';
 
 export function useVerificationsList(params: ListVerificationsParams = {}) {
@@ -26,6 +27,7 @@ export function useApproveVerification() {
     onSuccess: (updated) => {
       queryClient.setQueryData(verificationKeys.detail(updated.id), updated);
       queryClient.invalidateQueries({ queryKey: verificationKeys.lists() });
+      toast.success('Verification approved', `${updated.applicantName} is now approved.`);
     },
   });
 }
@@ -38,6 +40,7 @@ export function useRejectVerification() {
     onSuccess: (updated) => {
       queryClient.setQueryData(verificationKeys.detail(updated.id), updated);
       queryClient.invalidateQueries({ queryKey: verificationKeys.lists() });
+      toast.success('Verification rejected', `${updated.applicantName} has been rejected.`);
     },
   });
 }

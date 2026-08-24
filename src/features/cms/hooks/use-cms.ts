@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { cmsApi } from '../api/cms-api';
+import { toast } from '@/shared/lib/toast';
 
 export function useCmsPages() {
   return useQuery({ queryKey: ['cms', 'list'], queryFn: () => cmsApi.list() });
@@ -20,6 +21,7 @@ export function useUpdateCmsContent() {
     onSuccess: (updated) => {
       queryClient.setQueryData(['cms', 'detail', updated.slug], updated);
       queryClient.invalidateQueries({ queryKey: ['cms', 'list'] });
+      toast.success(`${updated.title} saved`, 'Your changes are now live.');
     },
   });
 }

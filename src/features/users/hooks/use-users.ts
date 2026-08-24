@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { userApi } from '../api/user-api';
 import { userKeys } from '../api/query-keys';
+import { toast } from '@/shared/lib/toast';
 import type { ListQueryParams } from '@/infrastructure/api/types/pagination';
 
 export function useUsersList(params: ListQueryParams = {}) {
@@ -26,6 +27,7 @@ export function useSuspendUser() {
     onSuccess: (updated) => {
       queryClient.setQueryData(userKeys.detail(updated.id), updated);
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
+      toast.success('User suspended', `${updated.name} has been suspended.`);
     },
   });
 }
@@ -37,6 +39,7 @@ export function useReactivateUser() {
     onSuccess: (updated) => {
       queryClient.setQueryData(userKeys.detail(updated.id), updated);
       queryClient.invalidateQueries({ queryKey: userKeys.lists() });
+      toast.success('User reactivated', `${updated.name} is active again.`);
     },
   });
 }

@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { propertyApi } from '../api/property-api';
+import { toast } from '@/shared/lib/toast';
 import type { ListQueryParams } from '@/infrastructure/api/types/pagination';
+import type { Property } from '@/entities/property/model/types';
 
 export const propertyKeys = {
   all: ['properties'] as const,
@@ -25,27 +27,41 @@ export function useProperty(id: string) {
   });
 }
 
-function useUpdateStatusMutation(fn: (id: string) => Promise<import('@/entities/property/model/types').Property>) {
+function useUpdateStatusMutation(
+  fn: (id: string) => Promise<Property>,
+  toastFor: (updated: Property) => { title: string; description?: string },
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: fn,
     onSuccess: (updated) => {
       queryClient.setQueryData(propertyKeys.detail(updated.id), updated);
       queryClient.invalidateQueries({ queryKey: propertyKeys.lists() });
+      const { title, description } = toastFor(updated);
+      toast.success(title, description);
     },
   });
 }
 
 export function useApproveProperty() {
-  return useUpdateStatusMutation((id) => propertyApi.approve(id));
+  return useUpdateStatusMutation(
+    (id) => propertyApi.approve(id),
+    (p) => ({ title: 'Property approved', description: `${p.title} is now live.` }),
+  );
 }
 
 export function useRejectProperty() {
-  return useUpdateStatusMutation((id) => propertyApi.reject(id));
+  return useUpdateStatusMutation(
+    (id) => propertyApi.reject(id),
+    (p) => ({ title: 'Property rejected', description: `${p.title} has been rejected.` }),
+  );
 }
 
 export function useSuspendLandlord() {
-  return useUpdateStatusMutation((id) => propertyApi.suspendLandlord(id));
+  return useUpdateStatusMutation(
+    (id) => propertyApi.suspendLandlord(id),
+    (p) => ({ title: 'Landlord suspended', description: `${p.landlord.name} has been suspended.` }),
+  );
 }
 
 export function useRemoveProperty() {
@@ -54,6 +70,7 @@ export function useRemoveProperty() {
     mutationFn: (id: string) => propertyApi.remove(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: propertyKeys.lists() });
+      toast.success('Listing removed', 'The property has been permanently removed.');
     },
   });
 }
