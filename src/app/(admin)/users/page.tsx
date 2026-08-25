@@ -62,7 +62,7 @@ export default function UserManagementPage() {
     <>
       <TopBar title="User Management" />
       <main className="flex-1 bg-app-bg p-6">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black text-navy">User Management</h1>
           <button
             type="button"

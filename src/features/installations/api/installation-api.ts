@@ -7,6 +7,7 @@ import type { Installation } from '@/entities/installation/model/types';
 export interface InstallationApi {
   list(): Promise<Installation[]>;
   getById(id: string): Promise<Installation>;
+  create(input: { name: string; city: string; branch: string }): Promise<Installation>;
 }
 
 class MockInstallationApi implements InstallationApi {
@@ -22,6 +23,22 @@ class MockInstallationApi implements InstallationApi {
     const found = this.store.find((i) => i.id === id);
     if (!found) throw ApiError.notFound('Installation');
     return found;
+  }
+
+  async create(input: { name: string; city: string; branch: string }) {
+    await simulateLatency(300, 700);
+    const installation: Installation = {
+      id: `inst_${input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}_${Date.now()}`,
+      name: input.name,
+      city: input.city,
+      branch: input.branch,
+      resourceCount: 0,
+      briefingCount: 0,
+      resources: [],
+      housingBriefings: [],
+    };
+    this.store = [installation, ...this.store];
+    return installation;
   }
 }
 

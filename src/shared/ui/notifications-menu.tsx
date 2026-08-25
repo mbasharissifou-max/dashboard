@@ -103,7 +103,7 @@ export function NotificationsMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-96 rounded-card border border-[rgba(30,58,95,0.07)] bg-white p-2 shadow-card"
+          className="fixed left-4 right-4 z-50 mt-2 rounded-card border border-[rgba(30,58,95,0.07)] bg-white p-2 shadow-card sm:absolute sm:left-auto sm:right-0 sm:w-96"
         >
           <div className="flex items-center justify-between px-3 py-2">
             <h2 className="text-lg font-black text-navy">Notifications</h2>

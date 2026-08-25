@@ -40,30 +40,32 @@ export function DataTable<T extends { id: string }>({
   }
 
   return (
-    <table className="w-full border-collapse text-left">
-      <thead>
-        <tr className="border-b border-[rgba(30,58,95,0.06)]">
-          {columns.map((col) => (
-            <th
-              key={col.key}
-              className="px-2 pb-3 text-xs font-black uppercase tracking-wide text-text-muted"
-            >
-              {col.header}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id} className="border-b border-[rgba(30,58,95,0.06)] last:border-0">
+    <div className="-mx-2 overflow-x-auto">
+      <table className="w-full min-w-[640px] border-collapse text-left">
+        <thead>
+          <tr className="border-b border-[rgba(30,58,95,0.06)]">
             {columns.map((col) => (
-              <td key={col.key} className={`px-2 py-4 text-sm ${col.className ?? ''}`}>
-                {col.render(row)}
-              </td>
+              <th
+                key={col.key}
+                className="whitespace-nowrap px-2 pb-3 text-xs font-black uppercase tracking-wide text-text-muted"
+              >
+                {col.header}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id} className="border-b border-[rgba(30,58,95,0.06)] last:border-0">
+              {columns.map((col) => (
+                <td key={col.key} className={`px-2 py-4 text-sm ${col.className ?? ''}`}>
+                  {col.render(row)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

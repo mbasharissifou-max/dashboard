@@ -47,7 +47,7 @@ export function OtpInput({
   }
 
   return (
-    <div className="flex justify-center gap-2.5" role="group" aria-label="6-digit verification code">
+    <div className="flex justify-center gap-1.5 sm:gap-2.5" role="group" aria-label="6-digit verification code">
       {digits.map((digit, i) => (
         <input
           key={i}
@@ -64,7 +64,7 @@ export function OtpInput({
           onKeyDown={(e) => handleKeyDown(i, e)}
           onPaste={handlePaste}
           aria-label={`Digit ${i + 1}`}
-          className="h-14 w-12 rounded-2xl border border-[rgba(30,58,95,0.15)] text-center text-xl font-bold text-navy focus:border-navy disabled:opacity-60"
+          className="h-12 w-9 rounded-2xl border border-[rgba(30,58,95,0.15)] text-center text-lg font-bold text-navy focus:border-navy disabled:opacity-60 sm:h-14 sm:w-12 sm:text-xl"
         />
       ))}
     </div>

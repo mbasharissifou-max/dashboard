@@ -33,8 +33,8 @@ function VerifyEmailForm() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-app-bg px-4 py-12">
-      <Card className="w-full max-w-md p-10 text-center">
+    <div className="flex min-h-screen items-center justify-center bg-app-bg px-3 py-12 sm:px-4">
+      <Card className="w-full max-w-md p-5 text-center sm:p-10">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-info-bg">
           <Mail className="h-8 w-8 text-navy" aria-hidden />
         </div>

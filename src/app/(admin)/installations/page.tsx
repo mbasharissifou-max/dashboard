@@ -1,15 +1,78 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
 import { DataTable, type Column } from '@/shared/ui/data-table';
-import { useInstallations } from '@/features/installations/hooks/use-installations';
+import { Dialog } from '@/shared/ui/dialog';
+import { Button } from '@/shared/ui/button';
+import { FormField } from '@/shared/ui/form-field';
+import { useInstallations, useCreateInstallation } from '@/features/installations/hooks/use-installations';
+import { addInstallationFormSchema, type AddInstallationFormValues } from '@/features/installations/model/schema';
+import { ApiError } from '@/infrastructure/api/errors/api-error';
 import type { Installation } from '@/entities/installation/model/types';
+
+function AddInstallationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const createInstallation = useCreateInstallation();
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<AddInstallationFormValues>({
+    resolver: zodResolver(addInstallationFormSchema),
+    defaultValues: { name: '', city: '', branch: '' },
+  });
+
+  function handleClose() {
+    reset();
+    setFormError(null);
+    onClose();
+  }
+
+  async function onSubmit(values: AddInstallationFormValues) {
+    setFormError(null);
+    try {
+      await createInstallation.mutateAsync(values);
+      handleClose();
+    } catch (e) {
+      setFormError(e instanceof ApiError ? e.message : 'Could not add this installation.');
+    }
+  }
+
+  return (
+    <Dialog open={open} onClose={handleClose} title="Add Installation">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        {formError && (
+          <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-xs font-semibold text-danger">
+            {formError}
+          </p>
+        )}
+        <FormField label="Installation Name" placeholder="Camp Pendleton" error={errors.name?.message} {...register('name')} />
+        <FormField label="City" placeholder="Oceanside, CA" error={errors.city?.message} {...register('city')} />
+        <FormField label="Branch" placeholder="Marine Corps" error={errors.branch?.message} {...register('branch')} />
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" size="sm" onClick={handleClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" size="sm" isLoading={createInstallation.isPending}>
+            Add Installation
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
 
 export default function InstallationsPage() {
   const { data, isLoading } = useInstallations();
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const columns: Column<Installation>[] = [
     {
@@ -43,10 +106,11 @@ export default function InstallationsPage() {
     <>
       <TopBar title="Installation Management" />
       <main className="flex-1 bg-app-bg p-6">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black text-navy">Installation Management</h1>
           <button
             type="button"
+            onClick={() => setDialogOpen(true)}
             className="flex items-center gap-2 rounded-control bg-navy px-4 py-2.5 text-sm font-bold text-white hover:bg-navy/90"
           >
             <Plus className="h-4 w-4" aria-hidden />
@@ -57,6 +121,8 @@ export default function InstallationsPage() {
           <DataTable columns={columns} rows={data ?? []} isLoading={isLoading} emptyMessage="No installations yet." />
         </Card>
       </main>
+
+      <AddInstallationDialog open={dialogOpen} onClose={() => setDialogOpen(false)} />
     </>
   );
 }

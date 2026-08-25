@@ -39,7 +39,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-app-bg px-4 py-12">
-      <Card className="w-full max-w-md p-10">
+      <Card className="w-full max-w-md p-6 sm:p-10">
         <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-warning-bg">
           <KeyRound className="h-8 w-8 text-gold" aria-hidden />
         </div>

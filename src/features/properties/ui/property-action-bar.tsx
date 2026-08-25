@@ -54,10 +54,10 @@ export function PropertyActionBar({
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {confirmingRemove ? (
-          <div className="col-span-2 flex items-center gap-2 rounded-control bg-danger-bg p-2">
-            <p className="flex-1 text-xs font-semibold text-danger">Remove this listing permanently?</p>
+          <div className="flex flex-wrap items-center gap-2 rounded-control bg-danger-bg p-2 sm:col-span-2">
+            <p className="min-w-[140px] flex-1 text-xs font-semibold text-danger">Remove this listing permanently?</p>
             <Button
               variant="danger"
               size="sm"
@@ -82,14 +82,14 @@ export function PropertyActionBar({
             disabled={isBusy}
             className="flex items-center justify-center gap-2 rounded-control bg-warning-bg px-4 py-2.5 text-sm font-bold text-warning hover:bg-warning-bg/70 disabled:opacity-60"
           >
-            <Trash2 className="h-4 w-4" aria-hidden /> Remove Listing
+            <Trash2 className="h-4 w-4 shrink-0" aria-hidden /> Remove Listing
           </button>
         )}
 
         {!confirmingRemove &&
           (confirmingSuspend ? (
-            <div className="flex items-center gap-2 rounded-control bg-danger-bg p-2">
-              <p className="flex-1 text-xs font-semibold text-danger">Suspend landlord?</p>
+            <div className="flex flex-wrap items-center gap-2 rounded-control bg-danger-bg p-2">
+              <p className="min-w-[100px] flex-1 text-xs font-semibold text-danger">Suspend landlord?</p>
               <Button
                 variant="danger"
                 size="sm"
@@ -109,7 +109,7 @@ export function PropertyActionBar({
               disabled={isBusy}
               className="flex items-center justify-center gap-2 rounded-control bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger hover:bg-danger-bg/70 disabled:opacity-60"
             >
-              <ShieldAlert className="h-4 w-4" aria-hidden /> Suspend Landlord
+              <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden /> Suspend Landlord
             </button>
           ))}
       </div>

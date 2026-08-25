@@ -113,21 +113,21 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
               </div>
             </Card>
 
-            <div className="grid grid-cols-3 gap-3">
-              <Card className="text-center">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <Card className="p-3 text-center sm:p-5">
                 <Eye className="mx-auto h-4 w-4 text-text-muted" aria-hidden />
-                <p className="mt-1 text-xl font-black text-navy">{property.views.toLocaleString()}</p>
-                <p className="text-xs text-text-muted">Views</p>
+                <p className="mt-1 truncate text-base font-black text-navy sm:text-xl">{property.views.toLocaleString()}</p>
+                <p className="text-[10px] text-text-muted sm:text-xs">Views</p>
               </Card>
-              <Card className="text-center">
+              <Card className="p-3 text-center sm:p-5">
                 <Bookmark className="mx-auto h-4 w-4 text-text-muted" aria-hidden />
-                <p className="mt-1 text-xl font-black text-navy">{property.saved}</p>
-                <p className="text-xs text-text-muted">Saved</p>
+                <p className="mt-1 truncate text-base font-black text-navy sm:text-xl">{property.saved}</p>
+                <p className="text-[10px] text-text-muted sm:text-xs">Saved</p>
               </Card>
-              <Card className="text-center">
+              <Card className="p-3 text-center sm:p-5">
                 <MessageSquare className="mx-auto h-4 w-4 text-text-muted" aria-hidden />
-                <p className="mt-1 text-xl font-black text-navy">{property.inquiries}</p>
-                <p className="text-xs text-text-muted">Inquiries</p>
+                <p className="mt-1 truncate text-base font-black text-navy sm:text-xl">{property.inquiries}</p>
+                <p className="text-[10px] text-text-muted sm:text-xs">Inquiries</p>
               </Card>
             </div>
 

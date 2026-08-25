@@ -76,8 +76,8 @@ function CmsEditorForm({ page }: { page: CmsPage }) {
 
         <div className="mt-4">
           <Card>
-            <div className="flex items-center justify-between pb-4">
-              <p className="text-xs font-black uppercase tracking-wide text-navy">Edit {page.title}</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+              <p className="min-w-0 text-xs font-black uppercase tracking-wide text-navy">Edit {page.title}</p>
               <div className="flex gap-2">
                 <Button variant="secondary" size="sm" onClick={handleDiscard} disabled={!isDirty || update.isPending}>
                   Discard
