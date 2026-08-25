@@ -94,7 +94,7 @@ export function NotificationsMenu() {
         aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
       >
-        <Bell className="h-[18px] w-[18px]" aria-hidden />
+        <Bell className="h-4.5 w-4.5" aria-hidden />
         {unreadCount > 0 && (
           <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger" aria-hidden />
         )}
