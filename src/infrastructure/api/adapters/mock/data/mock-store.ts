@@ -1,5 +1,7 @@
 import { mockVerifications } from './verifications';
+import { mockTeamMembers } from './team-members';
 import type { Verification } from '@/entities/verification/model/types';
+import type { TeamMember } from '@/entities/team-member/model/types';
 
 /**
  * Module-level mutable store simulating a database for the mock adapter.
@@ -8,6 +10,7 @@ import type { Verification } from '@/entities/verification/model/types';
  */
 class MockStore {
   verifications: Verification[] = mockVerifications.map((v) => ({ ...v }));
+  teamMembers: TeamMember[] = mockTeamMembers.map((m) => ({ ...m }));
 }
 
 export const mockStore = new MockStore();

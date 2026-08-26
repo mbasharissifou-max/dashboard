@@ -10,6 +10,7 @@
  * `proxy.ts` already reads from the cookie, so that call site doesn't
  * change.
  */
+import type { Permission, TeamMemberRole } from '@/entities/team-member/model/types';
 
 const SESSION_COOKIE = 'houseops-session'; // kept in sync with src/proxy.ts — see note there
 const SESSION_STORAGE_KEY = 'houseops-session';
@@ -18,6 +19,8 @@ export interface Session {
   token: string;
   email: string;
   name: string;
+  role: TeamMemberRole;
+  permissions: Permission[];
 }
 
 export function getSession(): Session | null {

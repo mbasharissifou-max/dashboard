@@ -1,3 +1,5 @@
+import type { Permission, TeamMemberRole } from '@/entities/team-member/model/types';
+
 export interface LoginCredentials {
   email: string;
   password: string;
@@ -10,6 +12,9 @@ export interface LoginResult {
   /** Present only once verification is complete (or wasn't required). */
   token?: string;
   name?: string;
+  /** Present alongside `token` — which team-member account this session belongs to. */
+  role?: TeamMemberRole;
+  permissions?: Permission[];
 }
 
 export interface VerifyEmailPayload {
@@ -21,4 +26,6 @@ export interface AuthSession {
   token: string;
   email: string;
   name: string;
+  role: TeamMemberRole;
+  permissions: Permission[];
 }

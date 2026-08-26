@@ -1,6 +1,11 @@
 import { ApiError } from '@/infrastructure/api/errors/api-error';
 import { simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
-import { mockAdminAccount, MOCK_OTP_CODE } from '@/infrastructure/api/adapters/mock/data/auth';
+import { mockStore } from '@/infrastructure/api/adapters/mock/data/mock-store';
+import {
+  MOCK_LOGIN_PASSWORD,
+  MOCK_OTP_CODE,
+  requiresVerificationByDefault,
+} from '@/infrastructure/api/adapters/mock/data/auth';
 import { apiConfig } from '@/infrastructure/api/config/api-config';
 import type { LoginCredentials, LoginResult, VerifyEmailPayload, AuthSession } from '@/entities/auth/model/types';
 
@@ -15,11 +20,19 @@ class MockAuthApi implements AuthApi {
   async login({ email, password }: LoginCredentials): Promise<LoginResult> {
     await simulateLatency(400, 900);
 
-    if (email.toLowerCase() !== mockAdminAccount.email || password !== mockAdminAccount.password) {
+    const account = mockStore.teamMembers.find((m) => m.email.toLowerCase() === email.toLowerCase());
+
+    if (!account || password !== MOCK_LOGIN_PASSWORD) {
       throw ApiError.unauthorized('Incorrect email or password.');
     }
+    if (account.status === 'suspended') {
+      throw ApiError.unauthorized('This admin account has been suspended.');
+    }
+    if (account.status === 'invited') {
+      throw ApiError.unauthorized('This account has not accepted its invite yet.');
+    }
 
-    if (mockAdminAccount.requiresVerification) {
+    if (requiresVerificationByDefault) {
       return { requiresVerification: true, email };
     }
 
@@ -27,7 +40,9 @@ class MockAuthApi implements AuthApi {
       requiresVerification: false,
       email,
       token: `mock-token-${Date.now()}`,
-      name: mockAdminAccount.name,
+      name: account.name,
+      role: account.role,
+      permissions: account.permissions,
     };
   }
 
@@ -42,10 +57,14 @@ class MockAuthApi implements AuthApi {
       });
     }
 
+    const account = mockStore.teamMembers.find((m) => m.email.toLowerCase() === email.toLowerCase());
+
     return {
       token: `mock-token-${Date.now()}`,
       email,
-      name: mockAdminAccount.name,
+      name: account?.name ?? 'Admin',
+      role: account?.role ?? 'admin',
+      permissions: account?.permissions ?? [],
     };
   }
 

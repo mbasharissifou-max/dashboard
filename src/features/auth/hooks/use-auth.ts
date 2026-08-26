@@ -8,8 +8,14 @@ export function useLogin() {
   return useMutation({
     mutationFn: (credentials: LoginCredentials) => authApi.login(credentials),
     onSuccess: (result) => {
-      if (!result.requiresVerification && result.token && result.name) {
-        setSession({ token: result.token, email: result.email, name: result.name });
+      if (!result.requiresVerification && result.token && result.name && result.role) {
+        setSession({
+          token: result.token,
+          email: result.email,
+          name: result.name,
+          role: result.role,
+          permissions: result.permissions ?? [],
+        });
         toast.success('Welcome back', `Signed in as ${result.name}.`);
       }
     },

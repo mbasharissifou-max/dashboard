@@ -9,6 +9,7 @@ import {
   MapPin,
   FileText,
   Settings,
+  UserCog,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -16,6 +17,8 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   badge?: number;
+  /** When true, only the Owner/Super Admin sees this item — filter with isOwner() at render time. */
+  ownerOnly?: boolean;
 }
 
 export interface NavSection {
@@ -23,7 +26,7 @@ export interface NavSection {
   items: NavItem[];
 }
 
-export const navSections: NavSection[] = [
+const allNavSections: NavSection[] = [
   {
     label: 'Overview',
     items: [{ label: 'Dashboard', href: '/', icon: LayoutDashboard }],
@@ -50,6 +53,25 @@ export const navSections: NavSection[] = [
   },
   {
     label: 'System',
-    items: [{ label: 'Settings', href: '/settings', icon: Settings }],
+    items: [
+      { label: 'Team & Access', href: '/team', icon: UserCog, ownerOnly: true },
+      { label: 'Settings', href: '/settings', icon: Settings },
+    ],
   },
 ];
+
+/**
+ * Filters ownerOnly items out for non-owner admins, then drops any section
+ * left with zero items so empty headers don't render.
+ *
+ * NOTE: this is presentation only. The real access boundary is the
+ * server-side check on each admin/team endpoint — hiding the link here
+ * does not by itself stop a non-owner from hitting /team directly, so the
+ * page-level guard matters just as much as this filter.
+ */
+export function getNavSections(isOwnerUser: boolean): NavSection[] {
+  if (isOwnerUser) return allNavSections;
+  return allNavSections
+    .map((section) => ({ ...section, items: section.items.filter((item) => !item.ownerOnly) }))
+    .filter((section) => section.items.length > 0);
+}

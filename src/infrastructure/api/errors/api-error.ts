@@ -59,6 +59,10 @@ export class ApiError extends Error {
     return new ApiError({ code: 'CONFLICT', status: 409, message });
   }
 
+  static forbidden(message = "You don't have permission to do this.") {
+    return new ApiError({ code: 'FORBIDDEN', status: 403, message });
+  }
+
   static unauthorized(message = 'Session expired. Sign in again.') {
     return new ApiError({ code: 'UNAUTHORIZED', status: 401, message });
   }

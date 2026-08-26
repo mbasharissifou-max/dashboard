@@ -11,12 +11,18 @@ import { FormField } from '@/shared/ui/form-field';
 import { loginFormSchema, type LoginFormValues } from '@/features/auth/model/schema';
 import { useLogin } from '@/features/auth/hooks/use-auth';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
+import { getMockLoginAccounts, MOCK_LOGIN_PASSWORD } from '@/infrastructure/api/adapters/mock/data/auth';
 
 const HERO_STATS = [
   { value: '1,284', label: 'Total Users' },
   { value: '342', label: 'Active Listings' },
   { value: '28', label: 'Pending Reviews' },
 ];
+
+// Every seeded team member has a mock login — including the suspended and
+// invited ones, so their accounts are deliberately shown here too and the
+// demo can prove they're correctly blocked at sign-in.
+const DEMO_ACCOUNTS = getMockLoginAccounts();
 
 export default function LoginPage() {
   const router = useRouter();
@@ -27,6 +33,7 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
@@ -45,6 +52,11 @@ export default function LoginPage() {
     } catch (e) {
       setFormError(e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
     }
+  }
+
+  function fillDemoAccount(email: string) {
+    setValue('email', email, { shouldValidate: true });
+    setValue('password', MOCK_LOGIN_PASSWORD, { shouldValidate: true });
   }
 
   return (
@@ -107,7 +119,7 @@ export default function LoginPage() {
               label="Email Address"
               type="email"
               autoComplete="email"
-              placeholder="admin@houseops.com"
+              placeholder="owner@houseops.app"
               error={errors.email?.message}
               {...register('email')}
             />
@@ -142,9 +154,33 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-xs text-text-faint">
-            Demo credentials — admin@houseops.com / password123
-          </p>
+          <div className="mt-6 rounded-control border border-[rgba(30,58,95,0.1)] bg-white p-4">
+            <p className="text-[10px] font-black uppercase tracking-wide text-text-muted">
+              Demo Accounts — password: {MOCK_LOGIN_PASSWORD}
+            </p>
+            <ul className="mt-2 space-y-1.5">
+              {DEMO_ACCOUNTS.map((account) => (
+                <li key={account.email}>
+                  <button
+                    type="button"
+                    onClick={() => fillDemoAccount(account.email)}
+                    className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs hover:bg-slate-50"
+                  >
+                    <span className="font-semibold text-navy">
+                      {account.name}
+                      <span className="ml-1.5 font-normal text-text-faint">({account.email})</span>
+                    </span>
+                    <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 font-bold text-slate-600">
+                      {account.role === 'owner' ? 'Owner' : 'Admin'}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 px-2 text-[11px] text-text-faint">
+              Suspended or invited accounts will correctly fail to sign in — that&apos;s expected.
+            </p>
+          </div>
         </div>
       </div>
     </div>
