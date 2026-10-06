@@ -11,6 +11,7 @@ export interface LoginResult {
   email: string;
   /** Present only once verification is complete (or wasn't required). */
   token?: string;
+  refreshToken?: string;
   name?: string;
   /** Present alongside `token` — which team-member account this session belongs to. */
   role?: TeamMemberRole;
@@ -24,6 +25,7 @@ export interface VerifyEmailPayload {
 
 export interface AuthSession {
   token: string;
+  refreshToken?: string;
   email: string;
   name: string;
   role: TeamMemberRole;

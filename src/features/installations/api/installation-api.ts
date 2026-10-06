@@ -2,6 +2,7 @@ import { ApiError } from '@/infrastructure/api/errors/api-error';
 import { simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
 import { mockInstallations } from '@/infrastructure/api/adapters/mock/data/installations';
 import { apiConfig } from '@/infrastructure/api/config/api-config';
+import { RealInstallationApi } from '@/infrastructure/api/adapters/real/real-installation-api';
 import type { Installation } from '@/entities/installation/model/types';
 
 export interface InstallationApi {
@@ -43,8 +44,7 @@ class MockInstallationApi implements InstallationApi {
 }
 
 function createInstallationApi(): InstallationApi {
-  if (apiConfig.useMockApi) return new MockInstallationApi();
-  throw new Error('Real API adapter not yet implemented.');
+  return apiConfig.useMockApi ? new MockInstallationApi() : new RealInstallationApi();
 }
 
 export const installationApi = createInstallationApi();

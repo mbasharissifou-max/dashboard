@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { authApi } from '../api/auth-api';
-import { setSession } from '@/shared/lib/session';
+import { getSession, setSession } from '@/shared/lib/session';
 import { toast } from '@/shared/lib/toast';
 import type { LoginCredentials, VerifyEmailPayload } from '@/entities/auth/model/types';
 
@@ -11,6 +11,7 @@ export function useLogin() {
       if (!result.requiresVerification && result.token && result.name && result.role) {
         setSession({
           token: result.token,
+          refreshToken: result.refreshToken,
           email: result.email,
           name: result.name,
           role: result.role,
@@ -54,6 +55,43 @@ export function useRequestPasswordReset() {
     mutationFn: (email: string) => authApi.requestPasswordReset(email),
     onSuccess: () => {
       toast.success('Code sent', "If that email exists, we've sent a 6-digit code.");
+    },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (payload: { currentPassword: string; newPassword: string }) => authApi.changePassword(payload),
+    onSuccess: (tokens) => {
+      // Changing the password signs out every other device; this one gets fresh tokens.
+      const current = getSession();
+      if (current && tokens) {
+        setSession({ ...current, token: tokens.token, refreshToken: tokens.refreshToken ?? current.refreshToken });
+      }
+      toast.success('Password updated', 'Use your new password next time you sign in.');
+    },
+  });
+}
+
+export function useUpdateProfile() {
+  return useMutation({
+    mutationFn: (payload: { name: string }) => authApi.updateProfile(payload),
+    onSuccess: (result) => {
+      const current = getSession();
+      if (current) setSession({ ...current, name: result.name });
+      toast.success('Profile updated', 'Your changes have been saved.');
+    },
+  });
+}
+
+export function useAcceptInvite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { token: string; password: string }) => authApi.acceptInvite(payload),
+    onSuccess: (session) => {
+      setSession(session);
+      queryClient.clear();
+      toast.success('Welcome aboard', `Signed in as ${session.name}.`);
     },
   });
 }

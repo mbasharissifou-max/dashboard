@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LogOut, Lock } from 'lucide-react';
@@ -10,6 +11,9 @@ import { FormField } from '@/shared/ui/form-field';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { toast } from '@/shared/lib/toast';
 import { logout } from '@/shared/lib/auth';
+import { getSession } from '@/shared/lib/session';
+import { ApiError } from '@/infrastructure/api/errors/api-error';
+import { useChangePassword, useUpdateProfile } from '@/features/auth/hooks/use-auth';
 import {
   profileFormSchema,
   passwordFormSchema,
@@ -27,6 +31,10 @@ const CURRENT_ADMIN = {
 };
 
 export default function ProfilePage() {
+  const [admin, setAdmin] = useState(CURRENT_ADMIN);
+  const updateProfile = useUpdateProfile();
+  const changePassword = useChangePassword();
+
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
@@ -42,16 +50,46 @@ export default function ProfilePage() {
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
 
-  function onSaveProfile(values: ProfileFormValues) {
-    // Wired to the profile mutation once a real backend exists.
-    console.info('Saving profile', values);
-    toast.success('Profile updated', 'Your changes have been saved.');
+  // Show the signed-in admin instead of placeholder text.
+  useEffect(() => {
+    const session = getSession();
+    if (!session) return;
+    const next = {
+      ...CURRENT_ADMIN,
+      fullName: session.name,
+      email: session.email,
+      role: session.role === 'owner' ? 'Super Administrator' : 'Administrator',
+    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the session only exists in the browser
+    setAdmin(next);
+    profileForm.reset({
+      fullName: next.fullName,
+      email: next.email,
+      phone: CURRENT_ADMIN.phone,
+      department: CURRENT_ADMIN.department,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function onSaveProfile(values: ProfileFormValues) {
+    try {
+      await updateProfile.mutateAsync({ name: values.fullName });
+      setAdmin((prev) => ({ ...prev, fullName: values.fullName }));
+    } catch (e) {
+      toast.error('Could not save', e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
+    }
   }
 
-  function onUpdatePassword(values: PasswordFormValues) {
-    console.info('Updating password', values);
-    toast.success('Password updated', 'Use your new password next time you sign in.');
-    passwordForm.reset();
+  async function onUpdatePassword(values: PasswordFormValues) {
+    try {
+      await changePassword.mutateAsync({
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      });
+      passwordForm.reset();
+    } catch (e) {
+      toast.error('Could not update password', e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
+    }
   }
 
   return (
@@ -64,11 +102,16 @@ export default function ProfilePage() {
           <div className="space-y-4">
             <Card className="text-center">
               <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-gold text-2xl font-black text-navy">
-                AD
+                {admin.fullName
+                  .split(' ')
+                  .map((part) => part.charAt(0))
+                  .join('')
+                  .slice(0, 2)
+                  .toUpperCase()}
               </span>
-              <p className="mt-3 text-xl font-black text-navy">{CURRENT_ADMIN.fullName}</p>
-              <p className="text-sm text-text-muted">{CURRENT_ADMIN.role}</p>
-              <p className="text-xs text-text-faint">{CURRENT_ADMIN.email}</p>
+              <p className="mt-3 text-xl font-black text-navy">{admin.fullName}</p>
+              <p className="text-sm text-text-muted">{admin.role}</p>
+              <p className="text-xs text-text-faint">{admin.email}</p>
               <div className="mt-3 flex justify-center">
                 <StatusBadge status="active" />
               </div>

@@ -1,5 +1,6 @@
 import { apiConfig } from '@/infrastructure/api/config/api-config';
 import { MockTeamApi } from '@/infrastructure/api/adapters/mock/mock-team-api';
+import { RealTeamApi } from '@/infrastructure/api/adapters/real/real-team-api';
 import type { TeamApi } from './team-api.contract';
 
 /**
@@ -8,11 +9,7 @@ import type { TeamApi } from './team-api.contract';
  * `apiConfig.useMockApi` — nothing outside this file changes.
  */
 function createTeamApi(): TeamApi {
-  if (apiConfig.useMockApi) {
-    return new MockTeamApi();
-  }
-  // return new RealTeamApi(apiClient);
-  throw new Error('Real API adapter not yet implemented.');
+  return apiConfig.useMockApi ? new MockTeamApi() : new RealTeamApi();
 }
 
 export const teamApi = createTeamApi();

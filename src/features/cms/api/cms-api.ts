@@ -2,6 +2,7 @@ import { ApiError } from '@/infrastructure/api/errors/api-error';
 import { simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
 import { cmsPages, type CmsPage } from '@/entities/cms/model/types';
 import { apiConfig } from '@/infrastructure/api/config/api-config';
+import { RealCmsApi } from '@/infrastructure/api/adapters/real/real-cms-api';
 
 export interface CmsApi {
   list(): Promise<CmsPage[]>;
@@ -34,8 +35,7 @@ class MockCmsApi implements CmsApi {
 }
 
 function createCmsApi(): CmsApi {
-  if (apiConfig.useMockApi) return new MockCmsApi();
-  throw new Error('Real API adapter not yet implemented.');
+  return apiConfig.useMockApi ? new MockCmsApi() : new RealCmsApi();
 }
 
 export const cmsApi = createCmsApi();

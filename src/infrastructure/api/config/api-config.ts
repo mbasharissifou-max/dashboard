@@ -23,4 +23,6 @@ export const apiConfig = {
    * must never check this flag (master prompt §7).
    */
   useMockApi: (process.env.NEXT_PUBLIC_USE_MOCK_API ?? 'true') === 'true',
+  /** The login page's demo-account helper only makes sense with mock data. */
+  showDemoAccounts: (process.env.NEXT_PUBLIC_USE_MOCK_API ?? 'true') === 'true',
 } as const;

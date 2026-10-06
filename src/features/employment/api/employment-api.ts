@@ -2,6 +2,7 @@ import { ApiError } from '@/infrastructure/api/errors/api-error';
 import { applySearch, paginate, simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
 import { mockJobListings, mockCareerEvents } from '@/infrastructure/api/adapters/mock/data/employment';
 import { apiConfig } from '@/infrastructure/api/config/api-config';
+import { RealEmploymentApi } from '@/infrastructure/api/adapters/real/real-employment-api';
 import type { ListQueryParams, PaginatedResponse } from '@/infrastructure/api/types/pagination';
 import type { CareerEvent, JobListing, JobListingListItem } from '@/entities/employment/model/types';
 
@@ -35,8 +36,7 @@ class MockEmploymentApi implements EmploymentApi {
 }
 
 function createEmploymentApi(): EmploymentApi {
-  if (apiConfig.useMockApi) return new MockEmploymentApi();
-  throw new Error('Real API adapter not yet implemented.');
+  return apiConfig.useMockApi ? new MockEmploymentApi() : new RealEmploymentApi();
 }
 
 export const employmentApi = createEmploymentApi();

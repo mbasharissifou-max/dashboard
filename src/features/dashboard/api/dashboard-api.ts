@@ -9,6 +9,8 @@ import {
   type QuickAction,
 } from '@/infrastructure/api/adapters/mock/data/dashboard';
 import { simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
+import { apiConfig } from '@/infrastructure/api/config/api-config';
+import { RealDashboardApi } from '@/infrastructure/api/adapters/real/real-dashboard-api';
 
 export interface DashboardSummary {
   stats: DashboardStat[];
@@ -29,4 +31,4 @@ class MockDashboardApi implements DashboardApi {
   }
 }
 
-export const dashboardApi: DashboardApi = new MockDashboardApi();
+export const dashboardApi: DashboardApi = apiConfig.useMockApi ? new MockDashboardApi() : new RealDashboardApi();

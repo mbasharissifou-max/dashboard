@@ -6,10 +6,14 @@
  * redirect + local cleanup below.
  */
 import { clearSession } from './session';
+import { authApi } from '@/features/auth/api/auth-api';
 
 export function logout() {
   if (typeof window === 'undefined') return;
 
+  // Fire-and-forget: tells the backend to revoke this session. The token is
+  // read synchronously before the local session is cleared right below.
+  void authApi.logout();
   clearSession();
 
   // Clear any persisted client state (sidebar prefs, cached queries, etc.)

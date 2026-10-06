@@ -2,6 +2,7 @@ import { ApiError } from '@/infrastructure/api/errors/api-error';
 import { applySearch, paginate, simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
 import { mockProperties } from '@/infrastructure/api/adapters/mock/data/properties';
 import { apiConfig } from '@/infrastructure/api/config/api-config';
+import { RealPropertyApi } from '@/infrastructure/api/adapters/real/real-property-api';
 import type { ListQueryParams, PaginatedResponse } from '@/infrastructure/api/types/pagination';
 import type { Property, PropertyListItem, PropertyStatus } from '@/entities/property/model/types';
 
@@ -74,8 +75,7 @@ class MockPropertyApi implements PropertyApi {
 }
 
 function createPropertyApi(): PropertyApi {
-  if (apiConfig.useMockApi) return new MockPropertyApi();
-  throw new Error('Real API adapter not yet implemented.');
+  return apiConfig.useMockApi ? new MockPropertyApi() : new RealPropertyApi();
 }
 
 export const propertyApi = createPropertyApi();

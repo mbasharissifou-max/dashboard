@@ -17,6 +17,8 @@ const SESSION_STORAGE_KEY = 'houseops-session';
 
 export interface Session {
   token: string;
+  /** Real backend only — used to renew the access token silently. */
+  refreshToken?: string;
   email: string;
   name: string;
   role: TeamMemberRole;

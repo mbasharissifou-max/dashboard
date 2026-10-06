@@ -7,6 +7,7 @@ import {
   requiresVerificationByDefault,
 } from '@/infrastructure/api/adapters/mock/data/auth';
 import { apiConfig } from '@/infrastructure/api/config/api-config';
+import { RealAuthApi } from '@/infrastructure/api/adapters/real/real-auth-api';
 import type { LoginCredentials, LoginResult, VerifyEmailPayload, AuthSession } from '@/entities/auth/model/types';
 
 export interface AuthApi {
@@ -14,6 +15,13 @@ export interface AuthApi {
   verifyEmail(payload: VerifyEmailPayload): Promise<AuthSession>;
   resendCode(email: string): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
+  changePassword(payload: { currentPassword: string; newPassword: string }): Promise<{
+    token: string;
+    refreshToken?: string;
+  }>;
+  updateProfile(payload: { name: string }): Promise<{ name: string }>;
+  acceptInvite(payload: { token: string; password: string }): Promise<AuthSession>;
+  logout(): Promise<void>;
 }
 
 class MockAuthApi implements AuthApi {
@@ -82,11 +90,38 @@ class MockAuthApi implements AuthApi {
     // account enumeration). A real backend would email an OTP here.
     void email;
   }
+
+  async changePassword(payload: { currentPassword: string; newPassword: string }) {
+    await simulateLatency(400, 800);
+    void payload;
+    return { token: `mock-token-${Date.now()}` };
+  }
+
+  async updateProfile(payload: { name: string }) {
+    await simulateLatency(300, 600);
+    return { name: payload.name };
+  }
+
+  async acceptInvite({ token }: { token: string; password: string }): Promise<AuthSession> {
+    await simulateLatency(400, 900);
+    void token;
+    const account = mockStore.teamMembers[0];
+    return {
+      token: `mock-token-${Date.now()}`,
+      email: account.email,
+      name: account.name,
+      role: account.role,
+      permissions: account.permissions,
+    };
+  }
+
+  async logout(): Promise<void> {
+    // Mock sessions live only in the browser.
+  }
 }
 
 function createAuthApi(): AuthApi {
-  if (apiConfig.useMockApi) return new MockAuthApi();
-  throw new Error('Real API adapter not yet implemented.');
+  return apiConfig.useMockApi ? new MockAuthApi() : new RealAuthApi();
 }
 
 export const authApi = createAuthApi();
