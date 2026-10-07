@@ -9,7 +9,7 @@ interface BackendUser {
   name: string;
   email: string;
   phone: string | null;
-  role: 'landlord' | 'military' | 'base_partner' | string;
+  role: 'landlord' | 'military_family' | 'base_partner' | string;
   status: UserStatus;
   createdAt: string;
   emailVerifiedAt: string | null;
@@ -18,12 +18,12 @@ interface BackendUser {
 }
 
 /**
- * The dashboard only distinguishes Tenant / Landlord. Military members are
+ * The dashboard only distinguishes Tenant / Landlord. Military families are
  * tenants; landlords and base partners both list housing/services, so they
  * show as Landlord.
  */
 function toRole(role: BackendUser['role']): UserRole {
-  return role === 'military' ? 'Tenant' : 'Landlord';
+  return role === 'military_family' ? 'Tenant' : 'Landlord';
 }
 
 function toListItem(u: BackendUser): AppUserListItem {
