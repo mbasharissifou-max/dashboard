@@ -10,12 +10,15 @@ import {
   useSuspendLandlord,
 } from '../hooks/use-properties';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
+import type { PropertyStatus } from '@/entities/property/model/types';
 
 export function PropertyActionBar({
   propertyId,
+  status,
   onRemoved,
 }: {
   propertyId: string;
+  status: PropertyStatus;
   onRemoved: () => void;
 }) {
   const approve = useApproveProperty();
@@ -27,6 +30,10 @@ export function PropertyActionBar({
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
 
   const isBusy = approve.isPending || reject.isPending || remove.isPending || suspendLandlord.isPending;
+
+  // Only offer the decisions that would actually change something.
+  const canApprove = status !== 'approved';
+  const canReject = status !== 'rejected';
 
   async function run(action: () => Promise<unknown>) {
     setError(null);
@@ -45,13 +52,17 @@ export function PropertyActionBar({
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${canApprove && canReject ? 'grid-cols-2' : 'grid-cols-1'}`}>
+        {canApprove && (
         <Button variant="primary" onClick={() => run(() => approve.mutateAsync(propertyId))} isLoading={approve.isPending} disabled={isBusy}>
           <Check className="h-4 w-4" aria-hidden /> Approve
         </Button>
+        )}
+        {canReject && (
         <Button variant="danger" onClick={() => run(() => reject.mutateAsync(propertyId))} isLoading={reject.isPending} disabled={isBusy}>
           <X className="h-4 w-4" aria-hidden /> Reject
         </Button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

@@ -5,6 +5,7 @@ export interface PropertyDocument {
   id: string;
   label: string;
   sizeLabel: string;
+  fileUrl?: string;
 }
 
 export interface PropertyReport {
@@ -36,6 +37,7 @@ export interface Property {
   parking: string;
   laundry: string;
   amenities: string[];
+  images?: string[];
   address: string;
   cityState: string;
   distanceFromCenter: string;

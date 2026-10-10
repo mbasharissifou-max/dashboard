@@ -89,6 +89,22 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
             </Card>
 
             <Card>
+              <CardEyebrow>Photos</CardEyebrow>
+              {property.images && property.images.length > 0 ? (
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {property.images.map((src) => (
+                    <a key={src} href={src} target="_blank" rel="noreferrer">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={src} alt="Property photo" className="h-32 w-full rounded-lg object-cover" />
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-3 text-sm text-slate-600">The landlord did not upload any photos.</p>
+              )}
+            </Card>
+
+            <Card>
               <CardEyebrow>Description</CardEyebrow>
               <p className="mt-3 text-sm leading-relaxed text-slate-600">{property.description}</p>
             </Card>
@@ -134,9 +150,25 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
             <Card>
               <CardEyebrow>Verification Documents</CardEyebrow>
               <div className="mt-4">
-                {property.documents.map((doc) => (
-                  <DocumentRow key={doc.id} label={`${doc.label} · ${doc.sizeLabel}`} />
-                ))}
+                {property.documents.length === 0 && (
+                  <p className="text-sm text-slate-600">The landlord did not upload any documents.</p>
+                )}
+                {property.documents.map((doc) =>
+                  doc.fileUrl ? (
+                    <a
+                      key={doc.id}
+                      href={doc.fileUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mb-2 flex items-center justify-between rounded-control bg-app-bg px-3 py-2 text-sm font-semibold text-navy hover:underline"
+                    >
+                      <span>{`${doc.label} · ${doc.sizeLabel}`}</span>
+                      <span className="text-xs">Open</span>
+                    </a>
+                  ) : (
+                    <DocumentRow key={doc.id} label={`${doc.label} · ${doc.sizeLabel}`} />
+                  ),
+                )}
               </div>
             </Card>
 
@@ -197,7 +229,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
             </Card>
 
             <Card>
-              <PropertyActionBar propertyId={property.id} onRemoved={() => router.push('/properties')} />
+              <PropertyActionBar propertyId={property.id} status={property.status} onRemoved={() => router.push('/properties')} />
             </Card>
           </div>
         </div>

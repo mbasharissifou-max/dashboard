@@ -45,8 +45,9 @@ interface BackendProperty {
   views: number;
   savedCount: number;
   inquiriesCount: number;
+  images?: { url: string; sortOrder: number }[];
   amenities?: { amenity: string }[];
-  documents?: { id: string; label: string; sizeLabel?: string | null }[];
+  documents?: { id: string; label: string; sizeLabel?: string | null; fileUrl?: string | null }[];
   reports?: { id: string; code: string; title: string; createdAt: string; reporter?: { name: string } | null }[];
   activity?: { id: string; label: string; done: boolean; occurredAt?: string | null }[] | null;
 }
@@ -95,6 +96,7 @@ function toProperty(p: BackendProperty): Property {
     parking: p.parking ?? 'Not specified',
     laundry: p.laundry ?? 'Not specified',
     amenities: (p.amenities ?? []).map((a) => a.amenity),
+    images: [...(p.images ?? [])].sort((a, b) => a.sortOrder - b.sortOrder).map((i) => i.url),
     address: p.address,
     cityState: cityState(p),
     distanceFromCenter: '',
@@ -120,6 +122,7 @@ function toProperty(p: BackendProperty): Property {
       id: d.id,
       label: d.label,
       sizeLabel: d.sizeLabel ?? '',
+      fileUrl: d.fileUrl ?? undefined,
     })),
     reports: (p.reports ?? []).map((r) => ({
       id: r.id,
@@ -134,7 +137,7 @@ function toProperty(p: BackendProperty): Property {
 
 export class RealPropertyApi implements PropertyApi {
   async list(params: ListQueryParams = {}) {
-    const res = await http.get<BackendPage<BackendProperty>>('/admin/properties', { query: listQuery(params) });
+    const res = await http.get<BackendPage<BackendProperty>>('/admin/portal/properties', { query: listQuery(params) });
     return toPaginated(res, toListItem);
   }
 
