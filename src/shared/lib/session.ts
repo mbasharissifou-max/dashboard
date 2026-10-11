@@ -21,6 +21,7 @@ export interface Session {
   refreshToken?: string;
   email: string;
   name: string;
+  avatarUrl?: string;
   role: TeamMemberRole;
   permissions: Permission[];
 }

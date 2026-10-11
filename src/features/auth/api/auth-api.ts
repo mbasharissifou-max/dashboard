@@ -19,7 +19,8 @@ export interface AuthApi {
     token: string;
     refreshToken?: string;
   }>;
-  updateProfile(payload: { name: string }): Promise<{ name: string }>;
+  updateProfile(payload: { name: string; avatarUrl?: string }): Promise<{ name: string; avatarUrl?: string | null }>;
+  uploadProfilePhoto(file: File): Promise<{ avatarUrl: string }>;
   acceptInvite(payload: { token: string; password: string }): Promise<AuthSession>;
   logout(): Promise<void>;
 }
@@ -100,6 +101,10 @@ class MockAuthApi implements AuthApi {
   async updateProfile(payload: { name: string }) {
     await simulateLatency(300, 600);
     return { name: payload.name };
+  }
+
+  async uploadProfilePhoto(file: File) {
+    return { avatarUrl: URL.createObjectURL(file) };
   }
 
   async acceptInvite({ token }: { token: string; password: string }): Promise<AuthSession> {

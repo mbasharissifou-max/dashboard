@@ -11,6 +11,7 @@ export interface AppUser {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string;
   phone: string;
   role: UserRole;
   status: UserStatus;
@@ -24,6 +25,7 @@ export interface AppUserListItem {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string;
   phone: string;
   role: UserRole;
   status: UserStatus;

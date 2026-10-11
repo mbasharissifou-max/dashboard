@@ -1,11 +1,13 @@
 export type PropertyStatus = 'pending' | 'approved' | 'rejected';
-export type PropertyType = 'Apartment' | 'House' | 'Condo' | 'Townhome';
+export type PropertyType = 'Apartment' | 'House' | 'Condo' | 'Townhome' | 'Studio';
 
 export interface PropertyDocument {
   id: string;
   label: string;
   sizeLabel: string;
   fileUrl?: string;
+  fileName: string;
+  format: string;
 }
 
 export interface PropertyReport {
@@ -42,6 +44,15 @@ export interface Property {
   cityState: string;
   distanceFromCenter: string;
   leaseTerm: string;
+  leaseMonths: number | null;
+  availableFrom: string;
+  deposit: number;
+  militaryDiscountPct: number;
+  listingStatus: string;
+  nearestInstallation: string;
+  petFriendly: boolean;
+  furnished: boolean;
+  utilityProviders: { label: string; name: string }[];
   description: string;
   landlord: {
     name: string;

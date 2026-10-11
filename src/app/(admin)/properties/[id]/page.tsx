@@ -3,7 +3,7 @@
 import { use } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
-import { Eye, Bookmark, MessageSquare, Flag } from 'lucide-react';
+import { Eye, Bookmark, MessageSquare, Flag, Download, PawPrint, Sofa, Zap } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Card, CardEyebrow } from '@/shared/ui/card';
@@ -83,8 +83,19 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DetailField label="Address" value={property.address} />
                 <DetailField label="City / State" value={property.cityState} />
-                <DetailField label="Distance" value={property.distanceFromCenter} />
-                <DetailField label="Lease" value={property.leaseTerm} />
+                <DetailField label="Nearest Installation" value={property.nearestInstallation} />
+                <DetailField label="Lease" value={property.leaseMonths ? `${property.leaseMonths} months` : property.leaseTerm} />
+                <DetailField label="Available From" value={property.availableFrom} />
+              </div>
+            </Card>
+
+            <Card>
+              <CardEyebrow>Property Features</CardEyebrow>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <DetailField label="Parking" value={property.parking} />
+                <DetailField label="Laundry" value={property.laundry} />
+                <DetailField label="Pets" value={property.petFriendly ? 'Pets allowed' : 'No pets specified'} />
+                <DetailField label="Furnished" value={property.furnished ? 'Furnished' : 'Unfurnished'} />
               </div>
             </Card>
 
@@ -106,7 +117,7 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
 
             <Card>
               <CardEyebrow>Description</CardEyebrow>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600">{property.description}</p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600">{property.description || 'No description provided.'}</p>
             </Card>
 
             <Card>
@@ -153,22 +164,20 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                 {property.documents.length === 0 && (
                   <p className="text-sm text-slate-600">The landlord did not upload any documents.</p>
                 )}
-                {property.documents.map((doc) =>
-                  doc.fileUrl ? (
-                    <a
-                      key={doc.id}
-                      href={doc.fileUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mb-2 flex items-center justify-between rounded-control bg-app-bg px-3 py-2 text-sm font-semibold text-navy hover:underline"
-                    >
-                      <span>{`${doc.label} · ${doc.sizeLabel}`}</span>
-                      <span className="text-xs">Open</span>
-                    </a>
-                  ) : (
-                    <DocumentRow key={doc.id} label={`${doc.label} · ${doc.sizeLabel}`} />
-                  ),
-                )}
+                {property.documents.map((doc) => (
+                  <div key={doc.id} className="mb-2 flex items-center justify-between gap-3 rounded-control bg-app-bg px-3 py-2">
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-navy">{doc.fileName}</span>
+                      <span className="text-xs text-text-muted">{doc.label} · {doc.format} · {doc.sizeLabel || 'Size unavailable'}</span>
+                    </span>
+                    {doc.fileUrl ? (
+                      <a href={doc.fileUrl} download={doc.fileName} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 rounded-control bg-white px-3 py-1.5 text-xs font-bold text-navy hover:bg-slate-100">
+                        <Download className="h-3.5 w-3.5" aria-hidden />
+                        Download
+                      </a>
+                    ) : <DocumentRow label="File unavailable" />}
+                  </div>
+                ))}
               </div>
             </Card>
 
@@ -214,10 +223,34 @@ export default function PropertyDetailPage({ params }: { params: Promise<{ id: s
                   <span>HOA</span>
                   <span className="font-semibold text-navy">${property.hoa}</span>
                 </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>Security Deposit</span>
+                  <span className="font-semibold text-navy">${property.deposit.toLocaleString()}</span>
+                </div>
+                {property.militaryDiscountPct > 0 && (
+                  <div className="flex justify-between text-success">
+                    <span>Military Discount</span>
+                    <span className="font-semibold">{property.militaryDiscountPct}%</span>
+                  </div>
+                )}
                 <div className="flex justify-between rounded-control bg-warning-bg p-2 font-bold text-warning">
                   <span>Est. Total</span>
                   <span>${estTotal.toLocaleString()}/mo</span>
                 </div>
+              </div>
+            </Card>
+
+            <Card>
+              <CardEyebrow>Utility Providers</CardEyebrow>
+              <div className="mt-4 space-y-3">
+                {property.utilityProviders.length === 0 ? (
+                  <p className="text-sm text-slate-600">No utility providers assigned.</p>
+                ) : property.utilityProviders.map((provider) => (
+                  <div key={provider.label} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="flex items-center gap-2 font-semibold text-navy"><Zap className="h-4 w-4 text-gold" aria-hidden />{provider.label}</span>
+                    <span className="text-right text-slate-600">{provider.name}</span>
+                  </div>
+                ))}
               </div>
             </Card>
 

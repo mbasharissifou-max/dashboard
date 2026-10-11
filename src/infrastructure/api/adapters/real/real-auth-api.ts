@@ -8,6 +8,7 @@ interface BackendAdmin {
   name: string;
   email: string;
   role: TeamMemberRole;
+  avatarUrl?: string | null;
   permissions: (string | { permission: string })[];
 }
 
@@ -27,6 +28,7 @@ function toSession(result: BackendAuthResult): AuthSession {
     refreshToken: result.refreshToken,
     email: result.admin.email,
     name: result.admin.name,
+    avatarUrl: result.admin.avatarUrl ?? undefined,
     role: result.admin.role,
     permissions: normalizePermissions(result.admin.permissions),
   };
@@ -42,6 +44,7 @@ export class RealAuthApi implements AuthApi {
       token: session.token,
       refreshToken: session.refreshToken,
       name: session.name,
+      avatarUrl: session.avatarUrl,
       role: session.role,
       permissions: session.permissions,
     };
@@ -76,8 +79,14 @@ export class RealAuthApi implements AuthApi {
     return { token: tokens.accessToken, refreshToken: tokens.refreshToken };
   }
 
-  async updateProfile(payload: { name: string }): Promise<{ name: string }> {
+  async updateProfile(payload: { name: string; avatarUrl?: string }): Promise<{ name: string; avatarUrl?: string | null }> {
     return http.patch<{ name: string }>('/admin/auth/profile', payload);
+  }
+
+  async uploadProfilePhoto(file: File) {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return http.post<{ avatarUrl: string }>('/admin/auth/profile/avatar', form);
   }
 
   async acceptInvite(payload: { token: string; password: string }): Promise<AuthSession> {

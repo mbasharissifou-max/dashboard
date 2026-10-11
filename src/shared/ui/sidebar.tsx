@@ -154,7 +154,7 @@ export function Sidebar({ className }: { className?: string }) {
       {/* Desktop sidebar — fixed full-height, collapsible */}
       <aside
         className={cn(
-          'sticky top-0 hidden h-screen shrink-0 flex-col bg-navy text-white transition-[width] duration-200 ease-in-out lg:flex',
+          'sticky top-0 hidden h-full shrink-0 flex-col bg-navy text-white transition-[width] duration-200 ease-in-out lg:flex',
           isCollapsed ? 'w-[76px]' : 'w-64',
           className,
         )}

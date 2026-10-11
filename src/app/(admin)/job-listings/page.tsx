@@ -26,7 +26,8 @@ const CLEARANCE_STYLES: Record<ClearanceLevel, string> = {
 };
 
 function JobListingsTable() {
-  const { data, isLoading } = useJobListings();
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useJobListings({ page, pageSize: 20 });
 
   const columns: Column<JobListingListItem>[] = [
     {
@@ -79,7 +80,15 @@ function JobListingsTable() {
     },
   ];
 
-  return <DataTable columns={columns} rows={data?.data ?? []} isLoading={isLoading} emptyMessage="No job listings yet." />;
+  return (
+    <DataTable
+      columns={columns}
+      rows={data?.data ?? []}
+      isLoading={isLoading}
+      emptyMessage="No job listings yet."
+      pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
+    />
+  );
 }
 
 function CareerEventsTable() {
@@ -114,7 +123,15 @@ function CareerEventsTable() {
     },
   ];
 
-  return <DataTable columns={columns} rows={data ?? []} isLoading={isLoading} emptyMessage="No career events yet." />;
+  return (
+    <DataTable
+      columns={columns}
+      rows={data ?? []}
+      isLoading={isLoading}
+      emptyMessage="No career events yet."
+      clientPagination={{ pageSize: 20 }}
+    />
+  );
 }
 
 export default function JobListingsPage() {

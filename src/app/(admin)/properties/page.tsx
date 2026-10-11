@@ -12,7 +12,8 @@ import type { PropertyListItem } from '@/entities/property/model/types';
 
 export default function PropertiesPage() {
   const [search, setSearch] = useState('');
-  const { data, isLoading } = usePropertiesList({ search });
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = usePropertiesList({ search, page, pageSize: 20 });
 
   const columns: Column<PropertyListItem>[] = [
     {
@@ -52,9 +53,15 @@ export default function PropertiesPage() {
       <main className="flex-1 bg-app-bg p-6">
         <h1 className="mb-6 text-2xl font-black text-navy">Properties</h1>
         <Card>
-          <SearchInput value={search} onChange={setSearch} placeholder="Search properties..." />
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search properties..." />
           <div className="mt-4">
-            <DataTable columns={columns} rows={data?.data ?? []} isLoading={isLoading} emptyMessage="No properties match your search." />
+            <DataTable
+              columns={columns}
+              rows={data?.data ?? []}
+              isLoading={isLoading}
+              emptyMessage="No properties match your search."
+              pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
+            />
           </div>
         </Card>
       </main>

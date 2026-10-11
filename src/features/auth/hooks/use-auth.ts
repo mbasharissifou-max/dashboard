@@ -14,6 +14,7 @@ export function useLogin() {
           refreshToken: result.refreshToken,
           email: result.email,
           name: result.name,
+          avatarUrl: result.avatarUrl,
           role: result.role,
           permissions: result.permissions ?? [],
         });
@@ -75,11 +76,22 @@ export function useChangePassword() {
 
 export function useUpdateProfile() {
   return useMutation({
-    mutationFn: (payload: { name: string }) => authApi.updateProfile(payload),
+    mutationFn: (payload: { name: string; avatarUrl?: string }) => authApi.updateProfile(payload),
     onSuccess: (result) => {
       const current = getSession();
-      if (current) setSession({ ...current, name: result.name });
+      if (current) setSession({ ...current, name: result.name, avatarUrl: result.avatarUrl ?? current.avatarUrl });
       toast.success('Profile updated', 'Your changes have been saved.');
+    },
+  });
+}
+
+export function useUploadProfilePhoto() {
+  return useMutation({
+    mutationFn: (file: File) => authApi.uploadProfilePhoto(file),
+    onSuccess: (result) => {
+      const current = getSession();
+      if (current) setSession({ ...current, avatarUrl: result.avatarUrl });
+      toast.success('Profile photo updated', 'Your new photo is now visible across the dashboard.');
     },
   });
 }

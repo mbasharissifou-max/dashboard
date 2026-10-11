@@ -1,4 +1,4 @@
-export type UtilityType = 'Electricity' | 'Gas' | 'Water' | 'Internet';
+export type UtilityType = 'Electricity' | 'Gas' | 'Water' | 'Internet' | 'Trash' | 'HOA';
 export type ProviderStatus = 'active' | 'disabled';
 
 export interface SetupStep {

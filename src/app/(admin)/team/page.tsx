@@ -21,8 +21,9 @@ function initials(name: string) {
 
 export default function TeamPage() {
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const { data, isLoading } = useTeamList({ search });
+  const { data, isLoading } = useTeamList({ search, page, pageSize: 20 });
 
   const columns: Column<TeamMemberListItem>[] = [
     {
@@ -100,9 +101,15 @@ export default function TeamPage() {
         </div>
 
         <Card>
-          <SearchInput value={search} onChange={setSearch} placeholder="Search team members..." />
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search team members..." />
           <div className="mt-4">
-            <DataTable columns={columns} rows={data?.data ?? []} isLoading={isLoading} emptyMessage="No team members match your search." />
+            <DataTable
+              columns={columns}
+              rows={data?.data ?? []}
+              isLoading={isLoading}
+              emptyMessage="No team members match your search."
+              pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
+            />
           </div>
         </Card>
       </main>

@@ -27,12 +27,15 @@ interface BackendProperty {
   title: string;
   description: string | null;
   propertyType: string;
+  listingStatus: string;
   approvalStatus: PropertyStatus;
   address: string;
   city: string;
   state: string;
   zip: string | null;
   baseRent: number;
+  deposit: number | null;
+  militaryDiscountPct: number | null;
   gasEstimate: number;
   hoa: number;
   beds: number;
@@ -41,13 +44,23 @@ interface BackendProperty {
   parking: string | null;
   laundry: string | null;
   leaseTerm: string | null;
+  leaseMonths: number | null;
   availableFrom: string | null;
+  petFriendly: boolean;
+  furnished: boolean;
+  nearestInstallation?: { name: string } | null;
+  electricityProvider?: { displayName: string } | null;
+  gasProvider?: { displayName: string } | null;
+  waterProvider?: { displayName: string } | null;
+  internetProvider?: { displayName: string } | null;
+  trashProvider?: { displayName: string } | null;
+  hoaProvider?: { displayName: string } | null;
   views: number;
   savedCount: number;
   inquiriesCount: number;
   images?: { url: string; sortOrder: number }[];
   amenities?: { amenity: string }[];
-  documents?: { id: string; label: string; sizeLabel?: string | null; fileUrl?: string | null }[];
+  documents?: { id: string; label: string; sizeLabel?: string | null; fileUrl?: string | null; originalName?: string | null; mimeType?: string | null }[];
   reports?: { id: string; code: string; title: string; createdAt: string; reporter?: { name: string } | null }[];
   activity?: { id: string; label: string; done: boolean; occurredAt?: string | null }[] | null;
 }
@@ -56,7 +69,23 @@ function toType(raw: string): PropertyType {
   if (raw === 'house') return 'House';
   if (raw === 'condo') return 'Condo';
   if (raw === 'townhome') return 'Townhome';
+  if (raw === 'studio') return 'Studio';
   return 'Apartment'; // apartments and studios
+}
+
+function documentFileName(fileUrl: string | null | undefined, originalName: string | null | undefined, label: string): string {
+  if (originalName) return originalName;
+  if (fileUrl) {
+    const urlName = decodeURIComponent(fileUrl.split('?')[0].split('/').pop() ?? '');
+    if (urlName && urlName.includes('.')) return urlName;
+  }
+  return label;
+}
+
+function documentFormat(fileName: string, mimeType?: string | null): string {
+  if (mimeType) return mimeType;
+  const extension = fileName.split('.').pop();
+  return extension ? extension.toUpperCase() : 'Unknown format';
 }
 
 function cityState(p: BackendProperty): string {
@@ -101,6 +130,24 @@ function toProperty(p: BackendProperty): Property {
     cityState: cityState(p),
     distanceFromCenter: '',
     leaseTerm: p.leaseTerm ?? 'Not specified',
+    leaseMonths: p.leaseMonths,
+    availableFrom: p.availableFrom ?? 'Not specified',
+    deposit: centsToDollars(p.deposit),
+    militaryDiscountPct: p.militaryDiscountPct ?? 0,
+    listingStatus: p.listingStatus,
+    nearestInstallation: p.nearestInstallation?.name ?? 'Not specified',
+    petFriendly: p.petFriendly,
+    furnished: p.furnished,
+    utilityProviders: ([
+      ['Electricity', p.electricityProvider],
+      ['Gas', p.gasProvider],
+      ['Water', p.waterProvider],
+      ['Internet', p.internetProvider],
+      ['Trash', p.trashProvider],
+      ['HOA', p.hoaProvider],
+    ] as [string, { displayName: string } | null | undefined][])
+      .filter(([, provider]) => provider)
+      .map(([label, provider]) => ({ label, name: provider!.displayName })),
     description: p.description ?? '',
     landlord: {
       name: p.landlord?.name ?? 'Unknown landlord',
@@ -123,6 +170,8 @@ function toProperty(p: BackendProperty): Property {
       label: d.label,
       sizeLabel: d.sizeLabel ?? '',
       fileUrl: d.fileUrl ?? undefined,
+      fileName: documentFileName(d.fileUrl, d.originalName, d.label),
+      format: documentFormat(documentFileName(d.fileUrl, d.originalName, d.label), d.mimeType),
     })),
     reports: (p.reports ?? []).map((r) => ({
       id: r.id,

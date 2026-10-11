@@ -8,6 +8,7 @@ interface BackendUser {
   id: string;
   name: string;
   email: string;
+  avatarUrl?: string | null;
   phone: string | null;
   role: 'landlord' | 'military_family' | 'base_partner' | string;
   status: UserStatus;
@@ -31,6 +32,7 @@ function toListItem(u: BackendUser): AppUserListItem {
     id: u.id,
     name: u.name,
     email: u.email,
+    avatarUrl: u.avatarUrl ?? undefined,
     phone: u.phone ?? '—',
     role: toRole(u.role),
     status: u.status,

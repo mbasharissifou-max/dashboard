@@ -1,15 +1,35 @@
 'use client';
 
+import { useState } from 'react';
 import { format } from 'date-fns';
 import { TopBar } from '@/shared/ui/topbar';
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Card } from '@/shared/ui/card';
+import { DataTable, type Column } from '@/shared/ui/data-table';
 import { useActivityLog } from '@/features/team/hooks/use-team';
 import { OwnerOnlyGuard } from '@/features/team/ui/owner-only-guard';
 
 export default function ActivityLogPage() {
-  const { data, isLoading } = useActivityLog({ pageSize: 50 });
-  const entries = data?.data ?? [];
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useActivityLog({ page, pageSize: 20 });
+
+  const columns: Column<{ id: string; actorName: string; description: string; createdAt: string }>[] = [
+    {
+      key: 'actor',
+      header: 'Actor',
+      render: (entry) => <span className="font-black text-navy">{entry.actorName}</span>,
+    },
+    {
+      key: 'activity',
+      header: 'Activity',
+      render: (entry) => <span className="text-slate-600">{entry.description}</span>,
+    },
+    {
+      key: 'date',
+      header: 'Date',
+      render: (entry) => <span className="text-slate-600">{format(new Date(entry.createdAt), 'MMM d, yyyy h:mm a')}</span>,
+    },
+  ];
 
   return (
     <OwnerOnlyGuard>
@@ -26,24 +46,14 @@ export default function ActivityLogPage() {
                 <div key={i} className="h-12 animate-pulse rounded-control bg-slate-100" />
               ))}
             </div>
-          ) : entries.length === 0 ? (
-            <p className="py-8 text-center text-sm font-semibold text-text-muted">No admin activity yet.</p>
           ) : (
-            <ul className="divide-y divide-[rgba(30,58,95,0.06)]">
-              {entries.map((entry) => (
-                <li key={entry.id} className="flex items-center justify-between gap-4 py-4">
-                  <span className="flex items-center gap-3 text-sm font-semibold text-navy">
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
-                    <span>
-                      <span className="font-black">{entry.actorName}</span> — {entry.description}
-                    </span>
-                  </span>
-                  <span className="shrink-0 text-xs text-text-faint">
-                    {format(new Date(entry.createdAt), 'MMM d, yyyy h:mm a')}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <DataTable
+              columns={columns}
+              rows={data?.data ?? []}
+              isLoading={isLoading}
+              emptyMessage="No admin activity yet."
+              pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
+            />
           )}
         </Card>
       </main>

@@ -118,7 +118,13 @@ export default function InstallationsPage() {
           </button>
         </div>
         <Card>
-          <DataTable columns={columns} rows={data ?? []} isLoading={isLoading} emptyMessage="No installations yet." />
+          <DataTable
+            columns={columns}
+            rows={data ?? []}
+            isLoading={isLoading}
+            emptyMessage="No installations yet."
+            clientPagination={{ pageSize: 20 }}
+          />
         </Card>
       </main>
 

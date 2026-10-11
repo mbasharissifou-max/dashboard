@@ -1,6 +1,9 @@
 import { http } from '../../http/http-client';
 import { listQuery, titleCase, toPaginated, type BackendPage } from './shared';
-import type { UtilityProviderApi } from '@/features/utility-providers/api/utility-provider-api';
+import type {
+  CreateUtilityProviderInput,
+  UtilityProviderApi,
+} from '@/features/utility-providers/api/utility-provider-api';
 import type { ListQueryParams } from '../../types/pagination';
 import type {
   ProviderStatus,
@@ -68,5 +71,15 @@ export class RealUtilityProviderApi implements UtilityProviderApi {
 
   async getById(id: string) {
     return toProvider(await http.get<BackendProvider>(`/admin/utility-providers/${id}`));
+  }
+
+  async create(input: CreateUtilityProviderInput) {
+    const type = input.type.toLowerCase();
+    return toProvider(
+      await http.post<BackendProvider>('/admin/utility-providers', {
+        ...input,
+        type,
+      }),
+    );
   }
 }

@@ -18,7 +18,8 @@ function initials(name: string) {
 
 export default function UserManagementPage() {
   const [search, setSearch] = useState('');
-  const { data, isLoading } = useUsersList({ search });
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useUsersList({ search, page, pageSize: 20 });
 
   const columns: Column<AppUserListItem>[] = [
     {
@@ -26,8 +27,8 @@ export default function UserManagementPage() {
       header: 'User',
       render: (row) => (
         <span className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">
-            {initials(row.name)}
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy text-xs font-bold text-white">
+            {row.avatarUrl ? <img src={row.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(row.name)}
           </span>
           <span>
             <p className="font-bold text-navy">{row.name}</p>
@@ -74,9 +75,15 @@ export default function UserManagementPage() {
         </div>
 
         <Card>
-          <SearchInput value={search} onChange={setSearch} placeholder="Search users..." />
+          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search users..." />
           <div className="mt-4">
-            <DataTable columns={columns} rows={data?.data ?? []} isLoading={isLoading} emptyMessage="No users match your search." />
+            <DataTable
+              columns={columns}
+              rows={data?.data ?? []}
+              isLoading={isLoading}
+              emptyMessage="No users match your search."
+              pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
+            />
           </div>
         </Card>
       </main>

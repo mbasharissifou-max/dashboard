@@ -13,6 +13,7 @@ export interface LoginResult {
   token?: string;
   refreshToken?: string;
   name?: string;
+  avatarUrl?: string;
   /** Present alongside `token` — which team-member account this session belongs to. */
   role?: TeamMemberRole;
   permissions?: Permission[];
@@ -28,6 +29,7 @@ export interface AuthSession {
   refreshToken?: string;
   email: string;
   name: string;
+  avatarUrl?: string;
   role: TeamMemberRole;
   permissions: Permission[];
 }

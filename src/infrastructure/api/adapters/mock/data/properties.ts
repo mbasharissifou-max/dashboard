@@ -19,6 +19,18 @@ export const mockProperties: Property[] = [
     cityState: 'San Diego, CA 92101',
     distanceFromCenter: '3.2 mi from city center',
     leaseTerm: '12 months',
+    leaseMonths: 12,
+    availableFrom: 'Apr 15, 2025',
+    deposit: 2450,
+    militaryDiscountPct: 10,
+    listingStatus: 'pending',
+    nearestInstallation: 'Naval Base San Diego',
+    petFriendly: true,
+    furnished: true,
+    utilityProviders: [
+      { label: 'Electricity', name: 'San Diego Gas & Electric' },
+      { label: 'Internet', name: 'Cox Communications' },
+    ],
     description:
       "Welcome to Unit 4B at The Horizon Residences — a thoughtfully designed apartment in San Diego's vibrant Gaslamp Quarter. Features an open-concept layout with floor-to-ceiling windows, quartz countertops, stainless steel appliances. Rooftop pool, 24/7 concierge, fitness center. In-unit washer/dryer, central A/C, dedicated parking. Pet-friendly. Military discount available. All utilities included. High-speed internet pre-installed. Walking distance to Petco Park and premier dining.",
     landlord: {
@@ -38,9 +50,9 @@ export const mockProperties: Property[] = [
     gasEstimate: 45,
     hoa: 120,
     documents: [
-      { id: 'doc1', label: 'Ownership Document.pdf', sizeLabel: '2.4 MB' },
-      { id: 'doc2', label: 'Utility Bills.pdf', sizeLabel: '1.1 MB' },
-      { id: 'doc3', label: 'Address Proof.pdf', sizeLabel: '3.8 MB' },
+      { id: 'doc1', label: 'Ownership Document', fileName: 'Ownership Document.pdf', format: 'application/pdf', sizeLabel: '2.4 MB' },
+      { id: 'doc2', label: 'Utility Bills', fileName: 'Utility Bills.pdf', format: 'application/pdf', sizeLabel: '1.1 MB' },
+      { id: 'doc3', label: 'Address Proof', fileName: 'Address Proof.pdf', format: 'application/pdf', sizeLabel: '3.8 MB' },
     ],
     reports: [
       { id: 'rpt1', code: 'RPT-001', title: 'Inaccurate Description', reporter: 'Jordan M.', date: '2025-03-18T00:00:00.000Z' },
@@ -73,6 +85,15 @@ export const mockProperties: Property[] = [
     cityState: 'Chula Vista, CA 91910',
     distanceFromCenter: '8.1 mi from city center',
     leaseTerm: '12 months',
+    leaseMonths: 12,
+    availableFrom: 'Mar 1, 2025',
+    deposit: 3100,
+    militaryDiscountPct: 0,
+    listingStatus: 'available',
+    nearestInstallation: 'Naval Base San Diego',
+    petFriendly: true,
+    furnished: false,
+    utilityProviders: [],
     description: 'Spacious townhome near Naval Base San Diego with a private yard and two-car driveway.',
     landlord: {
       name: 'Marcus Chen',
@@ -90,7 +111,7 @@ export const mockProperties: Property[] = [
     baseRent: 3100,
     gasEstimate: 55,
     hoa: 0,
-    documents: [{ id: 'doc4', label: 'Ownership Document.pdf', sizeLabel: '1.9 MB' }],
+    documents: [{ id: 'doc4', label: 'Ownership Document', fileName: 'Ownership Document.pdf', format: 'application/pdf', sizeLabel: '1.9 MB' }],
     reports: [],
     activityTimeline: [
       { id: 'b1', label: 'Property Submitted', time: 'Feb 20, 9:00 AM', done: true },

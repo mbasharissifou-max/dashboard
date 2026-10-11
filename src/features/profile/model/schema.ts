@@ -5,6 +5,7 @@ export const profileFormSchema = z.object({
   email: z.string().email('Enter a valid email address'),
   phone: z.string().min(7, 'Enter a valid phone number'),
   department: z.string().min(2, 'Department is required'),
+  avatarUrl: z.union([z.string().url('Enter a valid image URL'), z.literal('')]),
 });
 
 export type ProfileFormValues = z.infer<typeof profileFormSchema>;

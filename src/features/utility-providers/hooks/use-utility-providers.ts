@@ -1,5 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
-import { utilityProviderApi } from '../api/utility-provider-api';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { utilityProviderApi, type CreateUtilityProviderInput } from '../api/utility-provider-api';
 import type { ListQueryParams } from '@/infrastructure/api/types/pagination';
 
 export const utilityProviderKeys = {
@@ -22,5 +22,17 @@ export function useUtilityProvider(id: string) {
     queryKey: utilityProviderKeys.detail(id),
     queryFn: () => utilityProviderApi.getById(id),
     enabled: Boolean(id),
+  });
+}
+
+export function useCreateUtilityProvider() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: CreateUtilityProviderInput) => utilityProviderApi.create(input),
+    onSuccess: (created) => {
+      queryClient.setQueryData(utilityProviderKeys.detail(created.id), created);
+      queryClient.invalidateQueries({ queryKey: utilityProviderKeys.all });
+    },
   });
 }

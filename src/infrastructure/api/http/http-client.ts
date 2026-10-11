@@ -80,8 +80,9 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
 }
 
 async function send(method: Method, path: string, options: RequestOptions): Promise<unknown> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+    const isMultipart = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (options.body !== undefined && !isMultipart) headers['Content-Type'] = 'application/json';
   if (options.auth !== false) {
     const token = getSession()?.token;
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -95,7 +96,11 @@ async function send(method: Method, path: string, options: RequestOptions): Prom
     response = await fetch(buildUrl(path, options.query), {
       method,
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        body: options.body !== undefined
+          ? isMultipart
+            ? (options.body as FormData)
+            : JSON.stringify(options.body)
+          : undefined,
       signal: controller.signal,
     });
   } catch (error) {

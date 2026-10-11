@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface Column<T> {
   key: string;
@@ -12,12 +14,37 @@ export function DataTable<T extends { id: string }>({
   rows,
   isLoading,
   emptyMessage = 'No results found.',
+  pagination,
+  clientPagination,
 }: {
   columns: Column<T>[];
   rows: T[];
   isLoading?: boolean;
   emptyMessage?: string;
+  pagination?: {
+    page: number;
+    totalPages: number;
+    total: number;
+    onPageChange: (page: number) => void;
+  };
+  clientPagination?: { pageSize: number };
 }) {
+  const [clientPage, setClientPage] = useState(1);
+  const clientTotalPages = clientPagination
+    ? Math.max(1, Math.ceil(rows.length / clientPagination.pageSize))
+    : 1;
+  const visibleRows = clientPagination
+    ? rows.slice((clientPage - 1) * clientPagination.pageSize, clientPage * clientPagination.pageSize)
+    : rows;
+  const effectivePagination = clientPagination
+    ? {
+        page: Math.min(clientPage, clientTotalPages),
+        totalPages: clientTotalPages,
+        total: rows.length,
+        onPageChange: (page: number) => setClientPage(Math.max(1, Math.min(page, clientTotalPages))),
+      }
+    : pagination;
+
   if (isLoading) {
     return (
       <div className="divide-y divide-[rgba(30,58,95,0.06)]">
@@ -40,8 +67,9 @@ export function DataTable<T extends { id: string }>({
   }
 
   return (
-    <div className="-mx-2 overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-left">
+    <>
+      <div className="-mx-2 overflow-x-auto">
+        <table className="w-full min-w-[640px] border-collapse text-left">
         <thead>
           <tr className="border-b border-[rgba(30,58,95,0.06)]">
             {columns.map((col) => (
@@ -55,7 +83,7 @@ export function DataTable<T extends { id: string }>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {visibleRows.map((row) => (
             <tr key={row.id} className="border-b border-[rgba(30,58,95,0.06)] last:border-0">
               {columns.map((col) => (
                 <td key={col.key} className={`px-2 py-4 text-sm ${col.className ?? ''}`}>
@@ -65,7 +93,38 @@ export function DataTable<T extends { id: string }>({
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
+        </table>
+      </div>
+      {effectivePagination && effectivePagination.totalPages > 1 && (
+        <div className="mt-4 flex items-center justify-between border-t border-[rgba(30,58,95,0.06)] pt-4">
+          <span className="text-xs font-semibold text-text-muted">
+            Showing {visibleRows.length} of {effectivePagination.total}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => effectivePagination.onPageChange(effectivePagination.page - 1)}
+              disabled={effectivePagination.page <= 1}
+              aria-label="Previous page"
+              className="flex h-8 w-8 items-center justify-center rounded-control border border-[rgba(30,58,95,0.12)] text-navy hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <span className="min-w-16 text-center text-xs font-bold text-navy">
+              Page {effectivePagination.page} of {effectivePagination.totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => effectivePagination.onPageChange(effectivePagination.page + 1)}
+              disabled={effectivePagination.page >= effectivePagination.totalPages}
+              aria-label="Next page"
+              className="flex h-8 w-8 items-center justify-center rounded-control border border-[rgba(30,58,95,0.12)] text-navy hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

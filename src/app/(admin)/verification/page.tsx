@@ -27,7 +27,8 @@ function initials(name: string) {
 
 export default function VerificationListPage() {
   const [tab, setTab] = useState<VerificationType>('landlord');
-  const { data, isLoading } = useVerificationsList({ type: tab });
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useVerificationsList({ type: tab, page, pageSize: 20 });
 
   const columns: Column<VerificationListItem>[] = [
     {
@@ -79,13 +80,14 @@ export default function VerificationListPage() {
       <main className="flex-1 bg-app-bg p-6">
         <h1 className="mb-6 text-2xl font-black text-navy">Verification Management</h1>
         <Card className="p-5">
-          <Tabs options={TAB_OPTIONS} value={tab} onChange={(v) => setTab(v as VerificationType)} />
+          <Tabs options={TAB_OPTIONS} value={tab} onChange={(v) => { setTab(v as VerificationType); setPage(1); }} />
           <div className="mt-4">
             <DataTable
               columns={columns}
               rows={data?.data ?? []}
               isLoading={isLoading}
               emptyMessage="No verifications in this category yet."
+              pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
             />
           </div>
         </Card>
