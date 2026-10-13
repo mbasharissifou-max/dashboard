@@ -1,5 +1,8 @@
 export type ClearanceLevel = 'None' | 'Secret' | 'Top Secret';
 
+/** pending = waiting for admin review; draft = not published (or sent back); expired = past its end date. */
+export type JobStatus = 'pending' | 'active' | 'draft' | 'expired';
+
 export interface JobListingListItem {
   id: string;
   position: string;
@@ -9,6 +12,7 @@ export interface JobListingListItem {
   employmentType: string;
   clearance: ClearanceLevel;
   postedAt: string;
+  status?: JobStatus;
 }
 
 export interface JobListing extends JobListingListItem {
@@ -23,6 +27,7 @@ export interface JobListing extends JobListingListItem {
   remote: boolean;
   about: string;
   benefits: string[];
+  rejectionReason?: string | null;
 }
 
 export interface CareerEvent {

@@ -9,6 +9,8 @@ import type { CareerEvent, JobListing, JobListingListItem } from '@/entities/emp
 export interface EmploymentApi {
   listJobs(params?: ListQueryParams): Promise<PaginatedResponse<JobListingListItem>>;
   getJobById(id: string): Promise<JobListing>;
+  approveJob(id: string): Promise<JobListing>;
+  rejectJob(id: string, reason: string): Promise<JobListing>;
   listCareerEvents(): Promise<CareerEvent[]>;
 }
 
@@ -26,6 +28,22 @@ class MockEmploymentApi implements EmploymentApi {
     await simulateLatency();
     const found = this.jobs.find((j) => j.id === id);
     if (!found) throw ApiError.notFound('Job listing');
+    return found;
+  }
+
+  async approveJob(id: string) {
+    await simulateLatency();
+    const found = this.jobs.find((j) => j.id === id);
+    if (!found) throw ApiError.notFound('Job listing');
+    found.status = 'active';
+    return found;
+  }
+
+  async rejectJob(id: string, _reason: string) {
+    await simulateLatency();
+    const found = this.jobs.find((j) => j.id === id);
+    if (!found) throw ApiError.notFound('Job listing');
+    found.status = 'draft';
     return found;
   }
 

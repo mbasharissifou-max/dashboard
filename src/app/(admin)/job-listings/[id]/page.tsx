@@ -1,16 +1,53 @@
 'use client';
 
-import { use } from 'react';
-import { Star, Briefcase, Clock, Monitor, Building2, MapPin, DollarSign, Award, GraduationCap } from 'lucide-react';
+import { use, useState } from 'react';
+import { Star, Briefcase, Clock, Monitor, Building2, MapPin, DollarSign, Award, GraduationCap, Check, X } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Card, CardEyebrow } from '@/shared/ui/card';
-import { useJobListing } from '@/features/employment/hooks/use-employment';
+import { Button } from '@/shared/ui/button';
+import { StatusBadge } from '@/shared/ui/status-badge';
+import { useJobListing, useApproveJob, useRejectJob } from '@/features/employment/hooks/use-employment';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: 'Pending review',
+  active: 'Active',
+  draft: 'Draft / sent back',
+  expired: 'Expired',
+};
 
 export default function JobListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: job, isLoading, error } = useJobListing(id);
+  const approve = useApproveJob();
+  const reject = useRejectJob();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const isBusy = approve.isPending || reject.isPending;
+
+  async function handleApprove() {
+    setActionError(null);
+    try {
+      await approve.mutateAsync(id);
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : 'Could not approve this job.');
+    }
+  }
+
+  async function handleReject() {
+    setActionError(null);
+    const reason = window.prompt('Why is this job being sent back? (the partner will see this)', 'Please review the details and publish again.');
+    if (reason === null) return; // cancelled
+    if (!reason.trim()) {
+      setActionError('A reason is required to send a job back.');
+      return;
+    }
+    try {
+      await reject.mutateAsync({ id, reason: reason.trim() });
+    } catch (e) {
+      setActionError(e instanceof ApiError ? e.message : 'Could not reject this job.');
+    }
+  }
 
   if (isLoading) {
     return (
@@ -58,6 +95,11 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
                   )}
                 </span>
                 <p className="mt-0.5 text-sm text-text-muted">{job.position}</p>
+                {job.status && (
+                  <span className="mt-2 inline-block">
+                    <StatusBadge status={job.status} label={STATUS_LABELS[job.status] ?? job.status} />
+                  </span>
+                )}
                 <p className="mt-1 flex items-center gap-1 text-sm text-text-muted">
                   <Star className="h-3.5 w-3.5 fill-gold text-gold" aria-hidden />
                   {job.rating} ({job.reviewCount} reviews)
@@ -75,6 +117,33 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
               </div>
             </div>
           </Card>
+
+          {(job.status === 'pending' || job.rejectionReason) && (
+            <Card className="space-y-3">
+              <CardEyebrow>Review</CardEyebrow>
+              {actionError && (
+                <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-xs font-semibold text-danger">
+                  {actionError}
+                </p>
+              )}
+              {job.status === 'pending' ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={handleApprove} isLoading={approve.isPending} disabled={isBusy}>
+                    <Check className="h-3.5 w-3.5" aria-hidden />
+                    Approve
+                  </Button>
+                  <Button variant="danger" onClick={handleReject} isLoading={reject.isPending} disabled={isBusy}>
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                    Reject
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-sm text-text-muted">
+                  Last review note: <span className="font-semibold text-navy">{job.rejectionReason}</span>
+                </p>
+              )}
+            </Card>
+          )}
 
           <Card>
             <CardEyebrow>Job Information</CardEyebrow>

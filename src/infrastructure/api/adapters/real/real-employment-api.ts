@@ -2,7 +2,7 @@ import { http } from '../../http/http-client';
 import { listQuery, titleCase, toPaginated, type BackendPage } from './shared';
 import type { EmploymentApi } from '@/features/employment/api/employment-api';
 import type { ListQueryParams } from '../../types/pagination';
-import type { CareerEvent, ClearanceLevel, JobListing, JobListingListItem } from '@/entities/employment/model/types';
+import type { CareerEvent, ClearanceLevel, JobListing, JobListingListItem, JobStatus } from '@/entities/employment/model/types';
 
 interface BackendJob {
   id: string;
@@ -20,6 +20,8 @@ interface BackendJob {
   about: string | null;
   isMilitaryFriendly: boolean;
   hasBeenApproved: boolean;
+  status?: JobStatus;
+  rejectionReason?: string | null;
   postedAt: string;
   benefits?: { benefit: string }[];
 }
@@ -65,6 +67,7 @@ function toListItem(j: BackendJob): JobListingListItem {
     employmentType: EMPLOYMENT_TYPES[j.employmentType] ?? titleCase(j.employmentType),
     clearance: CLEARANCES[j.clearance] ?? 'None',
     postedAt: j.postedAt,
+    status: j.status,
   };
 }
 
@@ -82,6 +85,7 @@ function toJob(j: BackendJob): JobListing {
     remote: j.workMode === 'remote',
     about: j.about ?? '',
     benefits: (j.benefits ?? []).map((b) => b.benefit),
+    rejectionReason: j.rejectionReason ?? null,
   };
 }
 
@@ -93,6 +97,16 @@ export class RealEmploymentApi implements EmploymentApi {
 
   async getJobById(id: string) {
     return toJob(await http.get<BackendJob>(`/admin/job-listings/${id}`));
+  }
+
+  async approveJob(id: string) {
+    await http.patch(`/admin/job-listings/${id}/approve`);
+    return this.getJobById(id);
+  }
+
+  async rejectJob(id: string, reason: string) {
+    await http.patch(`/admin/job-listings/${id}/reject`, { reason });
+    return this.getJobById(id);
   }
 
   async listCareerEvents(): Promise<CareerEvent[]> {

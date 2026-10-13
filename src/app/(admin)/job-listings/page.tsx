@@ -3,14 +3,18 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { GraduationCap, Award, MapPin, Users as UsersIcon } from 'lucide-react';
+import { GraduationCap, Award, MapPin, Users as UsersIcon, Check, X } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
+import { Button } from '@/shared/ui/button';
+import { StatusBadge } from '@/shared/ui/status-badge';
+import { toast } from '@/shared/lib/toast';
+import { ApiError } from '@/infrastructure/api/errors/api-error';
 import { Tabs } from '@/shared/ui/tabs';
 import { DataTable, type Column } from '@/shared/ui/data-table';
 import { EmptyState } from '@/shared/ui/empty-state';
-import { useJobListings, useCareerEvents } from '@/features/employment/hooks/use-employment';
-import type { JobListingListItem, ClearanceLevel, CareerEvent } from '@/entities/employment/model/types';
+import { useJobListings, useCareerEvents, useApproveJob, useRejectJob } from '@/features/employment/hooks/use-employment';
+import type { JobListingListItem, ClearanceLevel, CareerEvent, JobStatus } from '@/entities/employment/model/types';
 
 const TAB_OPTIONS = [
   { value: 'jobs', label: 'Job Listings' },
@@ -25,9 +29,41 @@ const CLEARANCE_STYLES: Record<ClearanceLevel, string> = {
   'Top Secret': 'bg-warning-bg text-warning',
 };
 
+const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+  pending: 'Pending review',
+  active: 'Active',
+  draft: 'Draft / sent back',
+  expired: 'Expired',
+};
+
 function JobListingsTable() {
   const [page, setPage] = useState(1);
   const { data, isLoading } = useJobListings({ page, pageSize: 20 });
+  const approve = useApproveJob();
+  const reject = useRejectJob();
+  const busy = approve.isPending || reject.isPending;
+
+  async function handleApprove(id: string) {
+    try {
+      await approve.mutateAsync(id);
+    } catch (e) {
+      toast.error('Could not approve', e instanceof ApiError ? e.message : 'Please try again.');
+    }
+  }
+
+  async function handleReject(id: string) {
+    const reason = window.prompt('Why is this job being sent back? (the partner will see this)', 'Please review the details and publish again.');
+    if (reason === null) return; // cancelled
+    if (!reason.trim()) {
+      toast.error('A reason is required');
+      return;
+    }
+    try {
+      await reject.mutateAsync({ id, reason: reason.trim() });
+    } catch (e) {
+      toast.error('Could not reject', e instanceof ApiError ? e.message : 'Please try again.');
+    }
+  }
 
   const columns: Column<JobListingListItem>[] = [
     {
@@ -62,6 +98,12 @@ function JobListingsTable() {
       ),
     },
     {
+      key: 'status',
+      header: 'Status',
+      render: (row) =>
+        row.status ? <StatusBadge status={row.status} label={JOB_STATUS_LABELS[row.status] ?? row.status} /> : <span className="text-text-faint">—</span>,
+    },
+    {
       key: 'posted',
       header: 'Posted',
       render: (row) => <span className="text-slate-600">{format(new Date(row.postedAt), 'MMM d, yyyy')}</span>,
@@ -70,12 +112,26 @@ function JobListingsTable() {
       key: 'action',
       header: 'Action',
       render: (row) => (
-        <Link
-          href={`/job-listings/${row.id}`}
-          className="inline-flex h-[34px] items-center justify-center rounded-control bg-slate-100 px-3 text-xs font-bold text-navy hover:bg-slate-200"
-        >
-          Details
-        </Link>
+        <span className="flex items-center gap-2">
+          <Link
+            href={`/job-listings/${row.id}`}
+            className="inline-flex h-[34px] items-center justify-center rounded-control bg-slate-100 px-3 text-xs font-bold text-navy hover:bg-slate-200"
+          >
+            Details
+          </Link>
+          {row.status === 'pending' && (
+            <>
+              <Button size="sm" onClick={() => handleApprove(row.id)} disabled={busy}>
+                <Check className="h-3.5 w-3.5" aria-hidden />
+                Approve
+              </Button>
+              <Button size="sm" variant="danger" onClick={() => handleReject(row.id)} disabled={busy}>
+                <X className="h-3.5 w-3.5" aria-hidden />
+                Reject
+              </Button>
+            </>
+          )}
+        </span>
       ),
     },
   ];
