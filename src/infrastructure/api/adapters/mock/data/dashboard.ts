@@ -50,7 +50,7 @@ export const weeklyApprovals = [
 export const recentActivity: ActivityItem[] = [
   { id: '1', icon: 'shield', text: 'James Rodriguez submitted landlord verification', time: '2 min ago' },
   { id: '2', icon: 'building', text: 'Sunset Ridge Townhomes listed for approval', time: '15 min ago' },
-  { id: '3', icon: 'user', text: 'Elena Vasquez registered a new tenant account', time: '1 hr ago' },
+  { id: '3', icon: 'user', text: 'Elena Vasquez registered a new military account', time: '1 hr ago' },
   { id: '4', icon: 'briefcase', text: 'New job posting: Project Manager at Booz Allen', time: '3 hr ago' },
   { id: '5', icon: 'zap', text: 'ClearWater Services provider status updated', time: '5 hr ago' },
 ];

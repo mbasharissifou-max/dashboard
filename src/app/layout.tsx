@@ -4,7 +4,7 @@ import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: 'HouseOps Admin Portal',
-  description: 'Admin portal for managing HouseOps landlords, tenants, properties, and platform operations.',
+  description: 'Admin portal for managing HouseOps landlords, military families, properties, and platform operations.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

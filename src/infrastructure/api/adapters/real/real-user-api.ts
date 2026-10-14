@@ -19,12 +19,12 @@ interface BackendUser {
 }
 
 /**
- * The dashboard only distinguishes Tenant / Landlord. Military families are
- * tenants; landlords and base partners both list housing/services, so they
+ * The dashboard only distinguishes Military / Landlord. Military families are
+ * military; landlords and base partners both list housing/services, so they
  * show as Landlord.
  */
 function toRole(role: BackendUser['role']): UserRole {
-  return role === 'military_family' ? 'Tenant' : 'Landlord';
+  return role === 'military_family' ? 'Military' : 'Landlord';
 }
 
 function toListItem(u: BackendUser): AppUserListItem {
