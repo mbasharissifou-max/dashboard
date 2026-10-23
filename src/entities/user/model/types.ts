@@ -1,4 +1,4 @@
-export type UserRole = 'Military' | 'Landlord';
+export type UserRole = 'Military' | 'Landlord' | 'Base Partner';
 export type UserStatus = 'active' | 'pending' | 'suspended';
 
 export interface UserActivityItem {

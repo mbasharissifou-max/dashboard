@@ -10,6 +10,7 @@ import {
   FileText,
   Settings,
   UserCog,
+  Flag,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -37,6 +38,7 @@ const allNavSections: NavSection[] = [
       { label: 'User Management', href: '/users', icon: Users },
       { label: 'Properties', href: '/properties', icon: Building2 },
       { label: 'Verification', href: '/verification', icon: ShieldCheck },
+      { label: 'Reports', href: '/reports', icon: Flag },
       { label: 'Utility Providers', href: '/utility-providers', icon: Zap },
     ],
   },

@@ -24,7 +24,8 @@ interface BackendUser {
  * show as Landlord.
  */
 function toRole(role: BackendUser['role']): UserRole {
-  return role === 'military_family' ? 'Military' : 'Landlord';
+  if (role === 'military_family') return 'Military';
+  return role === 'base_partner' ? 'Base Partner' : 'Landlord';
 }
 
 function toListItem(u: BackendUser): AppUserListItem {
