@@ -1,16 +1,8 @@
-import {
-  dashboardStats,
-  platformGrowth,
-  weeklyApprovals,
-  recentActivity,
-  quickActions,
-  type DashboardStat,
-  type ActivityItem,
-  type QuickAction,
-} from '@/infrastructure/api/adapters/mock/data/dashboard';
-import { simulateLatency } from '@/infrastructure/api/adapters/mock/mock-behavior';
-import { apiConfig } from '@/infrastructure/api/config/api-config';
+// src/features/dashboard/api/dashboard-api.ts
 import { RealDashboardApi } from '@/infrastructure/api/adapters/real/real-dashboard-api';
+import type { DashboardStat, ActivityItem, QuickAction } from '../model/types';
+
+export type { DashboardStat, ActivityItem, QuickAction };
 
 export interface DashboardSummary {
   stats: DashboardStat[];
@@ -24,11 +16,4 @@ export interface DashboardApi {
   getSummary(): Promise<DashboardSummary>;
 }
 
-class MockDashboardApi implements DashboardApi {
-  async getSummary(): Promise<DashboardSummary> {
-    await simulateLatency();
-    return { stats: dashboardStats, platformGrowth, weeklyApprovals, recentActivity, quickActions };
-  }
-}
-
-export const dashboardApi: DashboardApi = apiConfig.useMockApi ? new MockDashboardApi() : new RealDashboardApi();
+export const dashboardApi: DashboardApi = new RealDashboardApi();

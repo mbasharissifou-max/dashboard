@@ -17,12 +17,4 @@ export const apiConfig = {
   env: resolveEnv(),
   baseUrl: process.env.NEXT_PUBLIC_API_URL ?? '/api',
   timeoutMs: 15_000,
-  /**
-   * Controls which adapter the API layer binds to. This is the ONLY
-   * place that should ever branch on mock-vs-real — UI/feature code
-   * must never check this flag (master prompt §7).
-   */
-  useMockApi: (process.env.NEXT_PUBLIC_USE_MOCK_API ?? 'true') === 'true',
-  /** The login page's demo-account helper only makes sense with mock data. */
-  showDemoAccounts: (process.env.NEXT_PUBLIC_USE_MOCK_API ?? 'true') === 'true',
 } as const;

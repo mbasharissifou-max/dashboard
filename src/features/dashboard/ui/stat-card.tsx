@@ -1,7 +1,7 @@
 import { Users, Building2, ShieldAlert, Clock, TrendingUp, TrendingDown } from 'lucide-react';
 import { Card } from '@/shared/ui/card';
 import { cn } from '@/shared/lib/cn';
-import type { DashboardStat } from '@/infrastructure/api/adapters/mock/data/dashboard';
+import type { DashboardStat } from '../model/types';
 
 const ICONS = {
   users: Users,

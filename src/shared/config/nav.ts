@@ -10,6 +10,7 @@ import {
   FileText,
   Settings,
   UserCog,
+  CalendarDays,
   Flag,
 } from 'lucide-react';
 
@@ -38,6 +39,7 @@ const allNavSections: NavSection[] = [
       { label: 'User Management', href: '/users', icon: Users },
       { label: 'Properties', href: '/properties', icon: Building2 },
       { label: 'Verification', href: '/verification', icon: ShieldCheck },
+      { label: 'Events', href: '/events', icon: CalendarDays },
       { label: 'Reports', href: '/reports', icon: Flag },
       { label: 'Utility Providers', href: '/utility-providers', icon: Zap },
     ],
