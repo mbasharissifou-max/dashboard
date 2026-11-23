@@ -1,8 +1,8 @@
 // src/features/dashboard/api/dashboard-api.ts
 import { RealDashboardApi } from '@/infrastructure/api/adapters/real/real-dashboard-api';
-import type { DashboardStat, ActivityItem, QuickAction } from '../model/types';
+import type { DashboardStat, ActivityItem, QuickAction, AdminNotification } from '../model/types';
 
-export type { DashboardStat, ActivityItem, QuickAction };
+export type { DashboardStat, ActivityItem, QuickAction, AdminNotification };
 
 export interface DashboardSummary {
   stats: DashboardStat[];
@@ -14,6 +14,7 @@ export interface DashboardSummary {
 
 export interface DashboardApi {
   getSummary(): Promise<DashboardSummary>;
+  getNotifications(): Promise<AdminNotification[]>;
 }
 
 export const dashboardApi: DashboardApi = new RealDashboardApi();

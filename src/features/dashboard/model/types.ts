@@ -21,3 +21,12 @@ export interface QuickAction {
   href: string;
   count?: number;
 }
+
+export interface AdminNotification {
+  id: string;
+  icon: 'shield' | 'building' | 'user' | 'briefcase' | 'zap';
+  title: string;
+  body: string;
+  time: string;
+  href: string;
+}

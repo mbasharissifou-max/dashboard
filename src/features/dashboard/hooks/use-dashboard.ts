@@ -7,3 +7,11 @@ export function useDashboardSummary() {
     queryFn: () => dashboardApi.getSummary(),
   });
 }
+
+export function useAdminNotifications() {
+  return useQuery({
+    queryKey: ['admin', 'notifications'],
+    queryFn: () => dashboardApi.getNotifications(),
+    refetchInterval: 30000,
+  });
+}
