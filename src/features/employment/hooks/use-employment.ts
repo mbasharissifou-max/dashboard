@@ -57,6 +57,17 @@ export function useRejectJob() {
   );
 }
 
+export function useCreateJob() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: any) => employmentApi.createJob(dto),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: ['jobs', 'list'] });
+      toast.success('Job posted successfully', `${created.position} at ${created.company} is live.`);
+    },
+  });
+}
+
 export function useCareerEvents() {
   return useQuery({
     queryKey: employmentKeys.careerEvents(),

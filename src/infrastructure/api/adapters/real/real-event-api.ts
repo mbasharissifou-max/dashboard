@@ -1,6 +1,6 @@
 import { http } from '../../http/http-client';
 import { listQuery, toPaginated, type BackendPage } from './shared';
-import type { EventApi } from '@/features/events/api/event-api';
+import type { CreateEventDto, EventApi } from '@/features/events/api/event-api';
 import type { ListQueryParams } from '../../types/pagination';
 import type {
   CommunityEvent,
@@ -61,6 +61,11 @@ export class RealEventApi implements EventApi {
 
   async getById(id: string) {
     return toEvent(await http.get<BackendEvent>(`/admin/events/${id}`));
+  }
+
+  async create(dto: CreateEventDto) {
+    const res = await http.post<BackendEvent>('/admin/events', dto);
+    return toEvent(res);
   }
 
   async unpublish(id: string) {

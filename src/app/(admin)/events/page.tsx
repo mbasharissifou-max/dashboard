@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, Plus } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
@@ -10,7 +10,7 @@ import { DetailField } from '@/shared/ui/detail-field';
 import { SearchInput } from '@/shared/ui/search-input';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { DataTable, type Column } from '@/shared/ui/data-table';
-import { useDeleteEvent, useEvent, useEventsList, useUnpublishEvent } from '@/features/events/hooks/use-events';
+import { useDeleteEvent, useEvent, useEventsList, useUnpublishEvent, useCreateEvent } from '@/features/events/hooks/use-events';
 import type { CommunityEventListItem, CommunityEventStatus, CommunityEventType } from '@/entities/event/model/types';
 import { hasPermission } from '@/shared/lib/permissions';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
@@ -38,6 +38,37 @@ export default function EventsPage() {
   const detail = useEvent(openId);
   const unpublish = useUnpublishEvent();
   const remove = useDeleteEvent();
+  const createEventMut = useCreateEvent();
+
+  // Create event dialog state
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [eventTitle, setEventTitle] = useState('');
+  const [eventType, setEventType] = useState<CommunityEventType>('event');
+  const [eventStartsAt, setEventStartsAt] = useState('');
+  const [eventLocation, setEventLocation] = useState('');
+  const [eventDescription, setEventDescription] = useState('');
+  const [eventMaxParticipants, setEventMaxParticipants] = useState<number>(100);
+
+  async function handleCreateEvent(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await createEventMut.mutateAsync({
+        title: eventTitle,
+        type: eventType,
+        startsAt: new Date(eventStartsAt).toISOString(),
+        location: eventLocation,
+        description: eventDescription,
+        maxParticipants: Number(eventMaxParticipants),
+      });
+      toast.success('Event published successfully');
+      setIsCreateOpen(false);
+      setEventTitle('');
+      setEventLocation('');
+      setEventDescription('');
+    } catch (err: any) {
+      toast.error('Failed to create event', err?.message);
+    }
+  }
 
   useEffect(() => {
     setCanManage(hasPermission('installations:manage'));
@@ -101,10 +132,19 @@ export default function EventsPage() {
     <>
       <TopBar title="Events" />
       <main className="flex-1 bg-app-bg p-6">
-        <h1 className="mb-6 flex items-center gap-2 text-2xl font-black text-navy">
-          <CalendarDays className="h-5 w-5" aria-hidden />
-          Events &amp; Announcements
-        </h1>
+        <div className="mb-6 flex items-center justify-between">
+          <h1 className="flex items-center gap-2 text-2xl font-black text-navy">
+            <CalendarDays className="h-5 w-5" aria-hidden />
+            Community Events &amp; Gatherings
+          </h1>
+          <Button
+            onClick={() => setIsCreateOpen(true)}
+            className="bg-gold font-bold text-navy hover:bg-gold/90"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            Create Event
+          </Button>
+        </div>
         <Card>
           <div className="flex flex-wrap gap-3">
             <div className="min-w-[220px] flex-1">
@@ -179,6 +219,116 @@ export default function EventsPage() {
             )}
           </div>
         )}
+      </Dialog>
+
+      {/* Modal: Create Event */}
+      <Dialog
+        open={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title="Create Community Event"
+      >
+        <form onSubmit={handleCreateEvent} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold uppercase text-navy">
+              Event Title
+            </label>
+            <input
+              type="text"
+              value={eventTitle}
+              onChange={(e) => setEventTitle(e.target.value)}
+              placeholder="e.g. Military Family Career & Relocation Fair"
+              className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-navy">
+                Event Type
+              </label>
+              <select
+                value={eventType}
+                onChange={(e) => setEventType(e.target.value as any)}
+                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
+              >
+                <option value="event">Community Event</option>
+                <option value="announcement">Announcement Gathering</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-navy">
+                Capacity
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={eventMaxParticipants}
+                onChange={(e) => setEventMaxParticipants(parseInt(e.target.value))}
+                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-navy">
+                Starts Date &amp; Time
+              </label>
+              <input
+                type="datetime-local"
+                value={eventStartsAt}
+                onChange={(e) => setEventStartsAt(e.target.value)}
+                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-navy">
+                Location
+              </label>
+              <input
+                type="text"
+                value={eventLocation}
+                onChange={(e) => setEventLocation(e.target.value)}
+                placeholder="e.g. Base Community Center, Bldg 42"
+                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase text-navy">
+              Description &amp; Agenda
+            </label>
+            <textarea
+              value={eventDescription}
+              onChange={(e) => setEventDescription(e.target.value)}
+              rows={3}
+              placeholder="Provide event details, schedule, requirements..."
+              className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
+              required
+            />
+          </div>
+
+          <div className="mt-6 flex justify-end gap-3">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsCreateOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={createEventMut.isPending}
+              className="bg-gold font-bold text-navy hover:bg-gold/90"
+            >
+              {createEventMut.isPending ? 'Publishing...' : 'Publish Event'}
+            </Button>
+          </div>
+        </form>
       </Dialog>
     </>
   );

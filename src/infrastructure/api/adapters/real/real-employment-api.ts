@@ -1,6 +1,6 @@
 import { http } from '../../http/http-client';
 import { listQuery, titleCase, toPaginated, type BackendPage } from './shared';
-import type { EmploymentApi } from '@/features/employment/api/employment-api';
+import type { CreateJobDto, EmploymentApi } from '@/features/employment/api/employment-api';
 import type { ListQueryParams } from '../../types/pagination';
 import type { CareerEvent, ClearanceLevel, JobListing, JobListingListItem, JobStatus } from '@/entities/employment/model/types';
 
@@ -97,6 +97,11 @@ export class RealEmploymentApi implements EmploymentApi {
 
   async getJobById(id: string) {
     return toJob(await http.get<BackendJob>(`/admin/job-listings/${id}`));
+  }
+
+  async createJob(dto: CreateJobDto) {
+    const res = await http.post<BackendJob>('/admin/job-listings', dto);
+    return toJob(res);
   }
 
   async approveJob(id: string) {

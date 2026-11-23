@@ -12,6 +12,9 @@ import {
   UserCog,
   CalendarDays,
   Flag,
+  Store,
+  Percent,
+  Megaphone,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -38,8 +41,10 @@ const allNavSections: NavSection[] = [
     items: [
       { label: 'User Management', href: '/users', icon: Users },
       { label: 'Properties', href: '/properties', icon: Building2 },
+      { label: 'Services Marketplace', href: '/services', icon: Store },
       { label: 'Verification', href: '/verification', icon: ShieldCheck },
       { label: 'Events', href: '/events', icon: CalendarDays },
+      { label: 'Announcements', href: '/announcements', icon: Megaphone },
       { label: 'Reports', href: '/reports', icon: Flag },
       { label: 'Utility Providers', href: '/utility-providers', icon: Zap },
     ],
@@ -58,6 +63,7 @@ const allNavSections: NavSection[] = [
   {
     label: 'System',
     items: [
+      { label: 'Commissions & Rates', href: '/commissions', icon: Percent },
       { label: 'Team & Access', href: '/team', icon: UserCog, ownerOnly: true },
       { label: 'Settings', href: '/settings', icon: Settings },
     ],
