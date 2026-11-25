@@ -1,23 +1,57 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { CalendarDays, Plus } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Dialog } from '@/shared/ui/dialog';
 import { DetailField } from '@/shared/ui/detail-field';
 import { SearchInput } from '@/shared/ui/search-input';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { DataTable, type Column } from '@/shared/ui/data-table';
-import { useDeleteEvent, useEvent, useEventsList, useUnpublishEvent, useCreateEvent } from '@/features/events/hooks/use-events';
+import {
+  useCreateEvent,
+  useDeleteEvent,
+  useEvent,
+  useEventAttendees,
+  useEventsList,
+  usePublishEvent,
+  useUnpublishEvent,
+  useUpdateEvent,
+} from '@/features/events/hooks/use-events';
+import { EventFormDialog } from '@/features/events/ui/event-form-dialog';
 import type { CommunityEventListItem, CommunityEventStatus, CommunityEventType } from '@/entities/event/model/types';
-import { hasPermission } from '@/shared/lib/permissions';
-import { ApiError } from '@/infrastructure/api/errors/api-error';
+import { useHasPermission } from '@/shared/lib/use-permission';
+import { attempt } from '@/shared/lib/attempt';
 import { toast } from '@/shared/lib/toast';
 
 const SELECT_CLASS = 'h-10 rounded-control border border-[rgba(30,58,95,0.15)] bg-white px-3 text-sm text-navy';
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+
+function AttendeeList({ eventId }: { eventId: string }) {
+  const { data, isLoading } = useEventAttendees(eventId);
+  if (isLoading) return <div className="h-16 animate-pulse rounded-control bg-slate-100" />;
+  if (!data || data.length === 0) return <p className="text-sm text-text-muted">Nobody has registered yet.</p>;
+  return (
+    <ul className="max-h-48 divide-y divide-[rgba(30,58,95,0.06)] overflow-y-auto rounded-control border border-[rgba(30,58,95,0.07)]">
+      {data.map((a) => (
+        <li key={a.userId} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+          <span className="min-w-0">
+            <p className="truncate font-semibold text-navy">{a.name}</p>
+            <p className="truncate text-xs text-text-muted">{a.email ?? 'No email'}</p>
+          </span>
+          <StatusBadge
+            status={a.status}
+            tone={a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : 'neutral'}
+            label={a.status}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function EventsPage() {
   const [search, setSearch] = useState('');
@@ -26,7 +60,8 @@ export default function EventsPage() {
   const [page, setPage] = useState(1);
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [canManage, setCanManage] = useState(false);
+  const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
+  const canManage = useHasPermission('events:manage');
 
   const { data, isLoading, error } = useEventsList({
     search,
@@ -37,65 +72,32 @@ export default function EventsPage() {
   });
   const detail = useEvent(openId);
   const unpublish = useUnpublishEvent();
+  const publish = usePublishEvent();
   const remove = useDeleteEvent();
-  const createEventMut = useCreateEvent();
-
-  // Create event dialog state
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [eventTitle, setEventTitle] = useState('');
-  const [eventType, setEventType] = useState<CommunityEventType>('event');
-  const [eventStartsAt, setEventStartsAt] = useState('');
-  const [eventLocation, setEventLocation] = useState('');
-  const [eventDescription, setEventDescription] = useState('');
-  const [eventMaxParticipants, setEventMaxParticipants] = useState<number>(100);
-
-  async function handleCreateEvent(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await createEventMut.mutateAsync({
-        title: eventTitle,
-        type: eventType,
-        startsAt: new Date(eventStartsAt).toISOString(),
-        location: eventLocation,
-        description: eventDescription,
-        maxParticipants: Number(eventMaxParticipants),
-      });
-      toast.success('Event published successfully');
-      setIsCreateOpen(false);
-      setEventTitle('');
-      setEventLocation('');
-      setEventDescription('');
-    } catch (err: any) {
-      toast.error('Failed to create event', err?.message);
-    }
-  }
-
-  useEffect(() => {
-    setCanManage(hasPermission('installations:manage'));
-  }, []);
+  const createEvent = useCreateEvent();
+  const updateEvent = useUpdateEvent();
 
   function close() {
     setOpenId(null);
     setConfirmDelete(false);
+    setFormMode(null);
   }
 
   async function handleUnpublish(id: string) {
-    try {
-      await unpublish.mutateAsync(id);
-      toast.success('Event unpublished', 'It is no longer visible to military families.');
-      close();
-    } catch (e) {
-      toast.error('Could not unpublish', e instanceof ApiError ? e.message : undefined);
-    }
+    const ok = await attempt(() => unpublish.mutateAsync(id), 'Could not unpublish');
+    if (ok) toast.success('Event unpublished', 'It is no longer visible to military families.');
+  }
+
+  async function handlePublish(id: string) {
+    const ok = await attempt(() => publish.mutateAsync(id), 'Could not publish');
+    if (ok) toast.success('Event published', 'It is now visible to military families.');
   }
 
   async function handleDelete(id: string) {
-    try {
-      await remove.mutateAsync(id);
+    const ok = await attempt(() => remove.mutateAsync(id), 'Could not delete');
+    if (ok) {
       toast.success('Event deleted');
       close();
-    } catch (e) {
-      toast.error('Could not delete', e instanceof ApiError ? e.message : undefined);
     }
   }
 
@@ -137,13 +139,12 @@ export default function EventsPage() {
             <CalendarDays className="h-5 w-5" aria-hidden />
             Community Events &amp; Gatherings
           </h1>
-          <Button
-            onClick={() => setIsCreateOpen(true)}
-            className="bg-gold font-bold text-navy hover:bg-gold/90"
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Create Event
-          </Button>
+          {canManage && (
+            <Button onClick={() => setFormMode('create')} className="bg-gold font-bold text-navy hover:bg-gold/90">
+              <Plus className="mr-2 h-4 w-4" />
+              Create Event
+            </Button>
+          )}
         </div>
         <Card>
           <div className="flex flex-wrap gap-3">
@@ -178,11 +179,11 @@ export default function EventsPage() {
         </Card>
       </main>
 
-      <Dialog open={Boolean(openId)} onClose={close} title="Event Details" className="max-w-2xl">
+      <Dialog open={Boolean(openId) && formMode === null} onClose={close} title="Event Details" className="max-w-2xl">
         {detail.isLoading || !ev ? (
           <div className="h-40 animate-pulse rounded-card bg-slate-100" />
         ) : (
-          <div className="space-y-4">
+          <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
             <div>
               <h2 className="text-lg font-black text-navy">{ev.title}</h2>
               <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{ev.description || 'No description.'}</p>
@@ -197,139 +198,59 @@ export default function EventsPage() {
               <DetailField label="Going" value={ev.maxParticipants ? `${ev.attendeeCount} / ${ev.maxParticipants}` : ev.attendeeCount} />
               <DetailField label="Status" value={<span className="capitalize">{ev.status}</span>} />
             </div>
+            <div>
+              <p className="mb-2 text-[10px] font-black uppercase tracking-wide text-text-muted">Attendees</p>
+              <AttendeeList eventId={ev.id} />
+            </div>
             {canManage && (
               <div className="flex flex-wrap justify-end gap-2">
-                {confirmDelete ? (
-                  <>
-                    <span className="mr-auto self-center text-sm font-semibold text-danger">Delete this permanently?</span>
-                    <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Cancel</Button>
-                    <Button variant="danger" isLoading={remove.isPending} onClick={() => handleDelete(ev.id)}>Delete</Button>
-                  </>
+                <Button variant="secondary" onClick={() => setFormMode('edit')}>
+                  Edit
+                </Button>
+                {ev.status === 'published' ? (
+                  <Button variant="secondary" isLoading={unpublish.isPending} onClick={() => handleUnpublish(ev.id)}>
+                    Unpublish
+                  </Button>
                 ) : (
-                  <>
-                    {ev.status === 'published' && (
-                      <Button variant="secondary" isLoading={unpublish.isPending} onClick={() => handleUnpublish(ev.id)}>
-                        Unpublish
-                      </Button>
-                    )}
-                    <Button variant="danger" onClick={() => setConfirmDelete(true)}>Delete</Button>
-                  </>
+                  <Button variant="primary" isLoading={publish.isPending} onClick={() => handlePublish(ev.id)}>
+                    Publish
+                  </Button>
                 )}
+                <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+                  Delete
+                </Button>
               </div>
             )}
           </div>
         )}
       </Dialog>
 
-      {/* Modal: Create Event */}
-      <Dialog
-        open={isCreateOpen}
-        onClose={() => setIsCreateOpen(false)}
-        title="Create Community Event"
-      >
-        <form onSubmit={handleCreateEvent} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold uppercase text-navy">
-              Event Title
-            </label>
-            <input
-              type="text"
-              value={eventTitle}
-              onChange={(e) => setEventTitle(e.target.value)}
-              placeholder="e.g. Military Family Career & Relocation Fair"
-              className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
-              required
-            />
-          </div>
+      <EventFormDialog
+        open={formMode !== null}
+        event={formMode === 'edit' ? (ev ?? null) : null}
+        isSaving={createEvent.isPending || updateEvent.isPending}
+        onClose={() => setFormMode(null)}
+        onSubmit={async (dto) => {
+          if (formMode === 'edit' && ev) {
+            await updateEvent.mutateAsync({ id: ev.id, dto });
+            toast.success('Event updated');
+          } else {
+            await createEvent.mutateAsync(dto);
+            toast.success('Event published successfully');
+          }
+          setFormMode(null);
+        }}
+      />
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-navy">
-                Event Type
-              </label>
-              <select
-                value={eventType}
-                onChange={(e) => setEventType(e.target.value as any)}
-                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
-              >
-                <option value="event">Community Event</option>
-                <option value="announcement">Announcement Gathering</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-navy">
-                Capacity
-              </label>
-              <input
-                type="number"
-                min="1"
-                value={eventMaxParticipants}
-                onChange={(e) => setEventMaxParticipants(parseInt(e.target.value))}
-                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-navy">
-                Starts Date &amp; Time
-              </label>
-              <input
-                type="datetime-local"
-                value={eventStartsAt}
-                onChange={(e) => setEventStartsAt(e.target.value)}
-                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-navy">
-                Location
-              </label>
-              <input
-                type="text"
-                value={eventLocation}
-                onChange={(e) => setEventLocation(e.target.value)}
-                placeholder="e.g. Base Community Center, Bldg 42"
-                className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-navy">
-              Description &amp; Agenda
-            </label>
-            <textarea
-              value={eventDescription}
-              onChange={(e) => setEventDescription(e.target.value)}
-              rows={3}
-              placeholder="Provide event details, schedule, requirements..."
-              className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
-              required
-            />
-          </div>
-
-          <div className="mt-6 flex justify-end gap-3">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setIsCreateOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={createEventMut.isPending}
-              className="bg-gold font-bold text-navy hover:bg-gold/90"
-            >
-              {createEventMut.isPending ? 'Publishing...' : 'Publish Event'}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this event?"
+        description="It is removed permanently, along with its attendee list."
+        confirmLabel="Delete"
+        isLoading={remove.isPending}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={() => ev && handleDelete(ev.id)}
+      />
     </>
   );
 }

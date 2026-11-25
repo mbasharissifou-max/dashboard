@@ -26,7 +26,7 @@ export class CommissionsApi {
   async setProviderCommission(
     providerId: string,
     dto: { rateOverride: number | null; isTopPerforming?: boolean },
-  ): Promise<any> {
+  ): Promise<unknown> {
     return http.patch(`/admin/commissions/provider/${providerId}`, dto);
   }
 }

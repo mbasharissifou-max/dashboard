@@ -27,8 +27,8 @@ export function useProperty(id: string) {
   });
 }
 
-function useUpdateStatusMutation(
-  fn: (id: string) => Promise<Property>,
+function useUpdateStatusMutation<V = string>(
+  fn: (vars: V) => Promise<Property>,
   toastFor: (updated: Property) => { title: string; description?: string },
 ) {
   const queryClient = useQueryClient();
@@ -51,8 +51,8 @@ export function useApproveProperty() {
 }
 
 export function useRejectProperty() {
-  return useUpdateStatusMutation(
-    (id) => propertyApi.reject(id),
+  return useUpdateStatusMutation<{ id: string; reason?: string }>(
+    ({ id, reason }) => propertyApi.reject(id, reason),
     (p) => ({ title: 'Property rejected', description: `${p.title} has been rejected.` }),
   );
 }

@@ -13,7 +13,7 @@ import { format } from 'date-fns';
 
 const TAB_OPTIONS = [
   { value: 'landlord', label: 'Landlord Verifications' },
-  { value: 'base_partner', label: 'Base Partner Verifications' },
+  { value: 'service_provider', label: 'Service Provider Verifications' },
 ];
 
 function initials(name: string) {

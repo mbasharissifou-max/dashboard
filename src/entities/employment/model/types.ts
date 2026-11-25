@@ -28,6 +28,39 @@ export interface JobListing extends JobListingListItem {
   about: string;
   benefits: string[];
   rejectionReason?: string | null;
+  /** Raw values the edit form needs (enum values, not display labels). */
+  form: JobFormValues;
+}
+
+export interface JobFormValues {
+  position: string;
+  company: string;
+  location: string;
+  workMode: 'remote' | 'hybrid' | 'onsite';
+  employmentType: 'full_time' | 'part_time' | 'contract';
+  salaryMin: number | null;
+  salaryMax: number | null;
+  clearance: 'none' | 'secret' | 'top_secret';
+  industry: string;
+  experience: string;
+  qualification: string;
+  about: string;
+  isMilitaryFriendly: boolean;
+  benefits: string[];
+  applyLink: string;
+  /** yyyy-mm-dd or empty */
+  applicationDeadline: string;
+  expiresAt: string;
+}
+
+export type ApplicationStatus = 'applied' | 'reviewed' | 'shortlisted' | 'rejected';
+
+export interface JobApplicant {
+  id: string;
+  status: ApplicationStatus | string;
+  note: string | null;
+  appliedAt: string;
+  applicant: { id: string; name: string; email: string; phone: string | null };
 }
 
 export interface CareerEvent {

@@ -1,8 +1,23 @@
 import { http } from '../../http/http-client';
 import { listQuery, titleCase, toPaginated, type BackendPage } from './shared';
-import type { CreateJobDto, EmploymentApi } from '@/features/employment/api/employment-api';
+import type {
+  CareerEventInput,
+  CreateJobDto,
+  EmploymentApi,
+  JobListFilters,
+  UpdateJobDto,
+} from '@/features/employment/api/employment-api';
 import type { ListQueryParams } from '../../types/pagination';
-import type { CareerEvent, ClearanceLevel, JobListing, JobListingListItem, JobStatus } from '@/entities/employment/model/types';
+import type {
+  ApplicationStatus,
+  CareerEvent,
+  ClearanceLevel,
+  JobApplicant,
+  JobFormValues,
+  JobListing,
+  JobListingListItem,
+  JobStatus,
+} from '@/entities/employment/model/types';
 
 interface BackendJob {
   id: string;
@@ -24,6 +39,9 @@ interface BackendJob {
   rejectionReason?: string | null;
   postedAt: string;
   benefits?: { benefit: string }[];
+  applyLink?: string | null;
+  applicationDeadline?: string | null;
+  expiresAt?: string | null;
 }
 
 interface BackendCareerEvent {
@@ -86,12 +104,40 @@ function toJob(j: BackendJob): JobListing {
     about: j.about ?? '',
     benefits: (j.benefits ?? []).map((b) => b.benefit),
     rejectionReason: j.rejectionReason ?? null,
+    form: toFormValues(j),
+  };
+}
+
+/** Dates come back as ISO timestamps; the edit form wants yyyy-mm-dd. */
+const dateOnly = (iso?: string | null) => (iso ? iso.slice(0, 10) : '');
+
+function toFormValues(j: BackendJob): JobFormValues {
+  return {
+    position: j.position,
+    company: j.company,
+    location: j.location ?? '',
+    workMode: j.workMode as JobFormValues['workMode'],
+    employmentType: j.employmentType as JobFormValues['employmentType'],
+    salaryMin: j.salaryMin,
+    salaryMax: j.salaryMax,
+    clearance: (j.clearance as JobFormValues['clearance']) ?? 'none',
+    industry: j.industry ?? '',
+    experience: j.experience ?? '',
+    qualification: j.qualification ?? '',
+    about: j.about ?? '',
+    isMilitaryFriendly: j.isMilitaryFriendly,
+    benefits: (j.benefits ?? []).map((b) => b.benefit),
+    applyLink: j.applyLink ?? '',
+    applicationDeadline: dateOnly(j.applicationDeadline),
+    expiresAt: dateOnly(j.expiresAt),
   };
 }
 
 export class RealEmploymentApi implements EmploymentApi {
-  async listJobs(params: ListQueryParams = {}) {
-    const res = await http.get<BackendPage<BackendJob>>('/admin/job-listings', { query: listQuery(params) });
+  async listJobs(params: ListQueryParams & JobListFilters = {}) {
+    const res = await http.get<BackendPage<BackendJob>>('/admin/job-listings', {
+      query: { ...listQuery(params), status: params.status },
+    });
     return toPaginated(res, toListItem);
   }
 
@@ -102,6 +148,38 @@ export class RealEmploymentApi implements EmploymentApi {
   async createJob(dto: CreateJobDto) {
     const res = await http.post<BackendJob>('/admin/job-listings', dto);
     return toJob(res);
+  }
+
+  async updateJob(id: string, dto: UpdateJobDto) {
+    await http.patch(`/admin/job-listings/${id}`, dto);
+    return this.getJobById(id);
+  }
+
+  async deleteJob(id: string) {
+    await http.delete(`/admin/job-listings/${id}`);
+  }
+
+  async listApplicants(jobId: string, params: ListQueryParams = {}) {
+    const res = await http.get<BackendPage<JobApplicant>>(`/admin/job-listings/${jobId}/applications`, {
+      query: listQuery(params),
+    });
+    return toPaginated(res, (a) => a);
+  }
+
+  async setApplicationStatus(jobId: string, applicationId: string, status: ApplicationStatus) {
+    await http.patch(`/admin/job-listings/${jobId}/applications/${applicationId}/status`, { status });
+  }
+
+  async createCareerEvent(input: CareerEventInput) {
+    await http.post('/admin/career-events', input);
+  }
+
+  async updateCareerEvent(id: string, input: Partial<CareerEventInput>) {
+    await http.patch(`/admin/career-events/${id}`, input);
+  }
+
+  async deleteCareerEvent(id: string) {
+    await http.delete(`/admin/career-events/${id}`);
   }
 
   async approveJob(id: string) {

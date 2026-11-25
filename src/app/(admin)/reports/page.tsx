@@ -23,6 +23,7 @@ export default function ReportsPage() {
   const [status, setStatus] = useState<ReportStatus | ''>('pending');
   const [priority, setPriority] = useState<ReportPriority | ''>('');
   const [targetType, setTargetType] = useState<ReportTargetType | ''>('');
+  const [archived, setArchived] = useState(false);
   const [page, setPage] = useState(1);
   const { data, isLoading, error } = useReportsList({
     page,
@@ -30,6 +31,7 @@ export default function ReportsPage() {
     status: status || undefined,
     priority: priority || undefined,
     targetType: targetType || undefined,
+    archived,
   });
 
   const columns: Column<ReportListItem>[] = [
@@ -71,6 +73,10 @@ export default function ReportsPage() {
         </h1>
         <Card>
           <div className="flex flex-wrap gap-3">
+            <select aria-label="Archive" className={SELECT_CLASS} value={archived ? 'archived' : 'inbox'} onChange={(e) => { setArchived(e.target.value === 'archived'); setPage(1); }}>
+              <option value="inbox">Inbox</option>
+              <option value="archived">Archived</option>
+            </select>
             <select aria-label="Status" className={SELECT_CLASS} value={status} onChange={(e) => { setStatus(e.target.value as ReportStatus | ''); setPage(1); }}>
               <option value="">All statuses</option>
               <option value="pending">Pending</option>
@@ -100,7 +106,7 @@ export default function ReportsPage() {
               columns={columns}
               rows={data?.data ?? []}
               isLoading={isLoading}
-              emptyMessage="No reports match these filters."
+              emptyMessage={archived ? 'No archived reports.' : 'No reports match these filters.'}
               pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
             />
           </div>

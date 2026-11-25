@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check, X, Trash2, ShieldAlert } from 'lucide-react';
 import { Button } from '@/shared/ui/button';
+import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import {
   useApproveProperty,
   useRejectProperty,
@@ -25,6 +26,7 @@ export function PropertyActionBar({
   const reject = useRejectProperty();
   const remove = useRemoveProperty();
   const suspendLandlord = useSuspendLandlord();
+  const [rejecting, setRejecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [confirmingSuspend, setConfirmingSuspend] = useState(false);
@@ -59,7 +61,7 @@ export function PropertyActionBar({
         </Button>
         )}
         {canReject && (
-        <Button variant="danger" onClick={() => run(() => reject.mutateAsync(propertyId))} isLoading={reject.isPending} disabled={isBusy}>
+        <Button variant="danger" onClick={() => setRejecting(true)} isLoading={reject.isPending} disabled={isBusy}>
           <X className="h-4 w-4" aria-hidden /> Reject
         </Button>
         )}
@@ -124,6 +126,20 @@ export function PropertyActionBar({
             </button>
           ))}
       </div>
+      <ReasonDialog
+        open={rejecting}
+        title="Reject this listing"
+        description="The landlord is notified and sees this reason."
+        confirmLabel="Reject Listing"
+        isLoading={reject.isPending}
+        onClose={() => setRejecting(false)}
+        onConfirm={(reason) =>
+          run(async () => {
+            await reject.mutateAsync({ id: propertyId, reason });
+            setRejecting(false);
+          })
+        }
+      />
     </div>
   );
 }

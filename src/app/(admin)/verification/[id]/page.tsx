@@ -16,6 +16,7 @@ import {
   useApproveVerification,
   useRejectVerification,
 } from '@/features/verification/hooks/use-verifications';
+import { ReasonDialog } from '@/shared/ui/reason-dialog';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
 
 export default function VerificationDetailPage({
@@ -29,6 +30,7 @@ export default function VerificationDetailPage({
   const approve = useApproveVerification();
   const reject = useRejectVerification();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
 
   async function handleApprove() {
     setActionError(null);
@@ -39,10 +41,11 @@ export default function VerificationDetailPage({
     }
   }
 
-  async function handleReject() {
+  async function handleReject(reason: string) {
     setActionError(null);
     try {
-      await reject.mutateAsync({ id });
+      await reject.mutateAsync({ id, reason });
+      setRejecting(false);
     } catch (e) {
       setActionError(e instanceof ApiError ? e.message : 'Could not reject this verification.');
     }
@@ -104,7 +107,7 @@ export default function VerificationDetailPage({
                 <DetailField label="Business Name" value={verification.businessName} />
                 <DetailField
                   label="Verification Type"
-                  value={verification.type === 'landlord' ? 'Landlord' : 'Base Partner'}
+                  value={verification.type === 'landlord' ? 'Landlord' : verification.type === 'service_provider' ? 'Service Provider' : verification.type}
                 />
                 <DetailField
                   label="Date Submitted"
@@ -161,7 +164,7 @@ export default function VerificationDetailPage({
                   <Button
                     variant="danger"
                     className="w-full"
-                    onClick={handleReject}
+                    onClick={() => setRejecting(true)}
                     isLoading={reject.isPending}
                     disabled={isBusy}
                   >
@@ -178,6 +181,15 @@ export default function VerificationDetailPage({
             </Card>
           </div>
         </div>
+        <ReasonDialog
+          open={rejecting}
+          title="Reject this verification"
+          description="The applicant is notified and sees this reason."
+          confirmLabel="Reject Verification"
+          isLoading={reject.isPending}
+          onClose={() => setRejecting(false)}
+          onConfirm={handleReject}
+        />
       </main>
     </>
   );

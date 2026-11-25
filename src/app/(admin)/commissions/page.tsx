@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Percent,
   DollarSign,
@@ -14,6 +14,7 @@ import {
 import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
+import { errorMessage } from '@/shared/lib/error-message';
 import { toast } from '@/shared/lib/toast';
 import {
   useCommissionConfig,
@@ -46,31 +47,40 @@ export default function CommissionsPage() {
   const [calcAmount, setCalcAmount] = useState<number>(250);
   const [calcRate, setCalcRate] = useState<number>(10);
 
-  useEffect(() => {
-    if (config) {
-      setDefaultRate(Number(config.defaultCommissionRate || 10));
-      setTopRate(Number(config.topPerformingCommissionRate || 5));
-      setDescription(config.description || '');
-      const cats = config.categoryRates || {};
-      if (cats.moving !== undefined) setMovingRate(cats.moving);
-      if (cats.cleaning !== undefined) setCleaningRate(cats.cleaning);
-      if (cats.storage !== undefined) setStorageRate(cats.storage);
-      if (cats.daycare !== undefined) setDaycareRate(cats.daycare);
-      if (cats.school !== undefined) setSchoolRate(cats.school);
-    }
-  }, [config]);
+  // Sync form state from server data during render (not in an effect):
+  // React re-renders immediately when state is set while rendering.
+  const [syncedConfig, setSyncedConfig] = useState<typeof config>(undefined);
+  if (config && config !== syncedConfig) {
+    setSyncedConfig(config);
+    // ?? not ||: a real 0% must stay 0%.
+    setDefaultRate(Number(config.defaultCommissionRate ?? 10));
+    setTopRate(Number(config.topPerformingCommissionRate ?? 5));
+    setDescription(config.description || '');
+    const cats = config.categoryRates || {};
+    if (cats.moving !== undefined) setMovingRate(cats.moving);
+    if (cats.cleaning !== undefined) setCleaningRate(cats.cleaning);
+    if (cats.storage !== undefined) setStorageRate(cats.storage);
+    if (cats.daycare !== undefined) setDaycareRate(cats.daycare);
+    if (cats.school !== undefined) setSchoolRate(cats.school);
+  }
 
-  useEffect(() => {
-    if (selectedProviderId) {
-      const p = providers.find((item) => item.id === selectedProviderId);
-      if (p) {
-        setCustomOverrideRate(
-          p.commissionRateOverride != null ? String(p.commissionRateOverride) : '',
-        );
-        setIsTopPerformer(Boolean(p.isTopPerforming));
-      }
+  const [syncedProvider, setSyncedProvider] = useState<{
+    id: string;
+    providers: typeof providers;
+  } | null>(null);
+  if (
+    selectedProviderId &&
+    (syncedProvider?.id !== selectedProviderId || syncedProvider.providers !== providers)
+  ) {
+    setSyncedProvider({ id: selectedProviderId, providers });
+    const p = providers.find((item) => item.id === selectedProviderId);
+    if (p) {
+      setCustomOverrideRate(
+        p.commissionRateOverride != null ? String(p.commissionRateOverride) : '',
+      );
+      setIsTopPerformer(Boolean(p.isTopPerforming));
     }
-  }, [selectedProviderId, providers]);
+  }
 
   async function handleSaveGlobal(e: React.FormEvent) {
     e.preventDefault();
@@ -88,8 +98,8 @@ export default function CommissionsPage() {
         description,
       });
       toast.success('Commission configurations updated successfully');
-    } catch (err: any) {
-      toast.error('Failed to update config', err?.message);
+    } catch (err) {
+      toast.error('Failed to update config', errorMessage(err));
     }
   }
 
@@ -110,7 +120,7 @@ export default function CommissionsPage() {
         },
       });
       toast.success('Provider commission settings updated');
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to save provider commission override');
     }
   }
@@ -419,7 +429,7 @@ export default function CommissionsPage() {
               </div>
 
               <p className="text-[11px] text-text-muted leading-relaxed">
-                Stripe handles instant payment collection and routes the platform take-rate to the HouseOps balance, transferring the remainder directly to the verified provider's account.
+                Stripe handles instant payment collection and routes the platform take-rate to the HouseOps balance, transferring the remainder directly to the verified provider&apos;s account.
               </p>
             </div>
           </Card>

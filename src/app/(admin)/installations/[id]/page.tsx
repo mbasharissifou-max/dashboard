@@ -1,16 +1,39 @@
 'use client';
 
-import { use } from 'react';
-import { FileText, Pencil } from 'lucide-react';
+import { use, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Pencil, Trash2 } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
-import { Card, CardEyebrow } from '@/shared/ui/card';
-import { useInstallation } from '@/features/installations/hooks/use-installations';
+import { Card } from '@/shared/ui/card';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { DetailField } from '@/shared/ui/detail-field';
+import { useHasPermission } from '@/shared/lib/use-permission';
+import { attempt } from '@/shared/lib/attempt';
+import {
+  useDeleteInstallation,
+  useInstallation,
+  useInstallationDetail,
+  useInstallationResources,
+} from '@/features/installations/hooks/use-installations';
+import {
+  BriefingsCard,
+  EditInstallationDialog,
+  OfficesCard,
+  ResourcesCard,
+} from '@/features/installations/ui/installation-editors';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
 
 export default function InstallationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const { data: installation, isLoading, error } = useInstallation(id);
+  const editable = useInstallationDetail(id);
+  const resources = useInstallationResources(id);
+  const remove = useDeleteInstallation();
+  const canManage = useHasPermission('installations:manage');
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (isLoading) {
     return (
@@ -38,6 +61,8 @@ export default function InstallationDetailPage({ params }: { params: Promise<{ i
     );
   }
 
+  const detail = editable.data;
+
   return (
     <>
       <TopBar title="Installation Details" showBack />
@@ -61,64 +86,67 @@ export default function InstallationDetailPage({ params }: { params: Promise<{ i
                   <p className="text-xs text-text-muted">Briefings</p>
                 </div>
               </div>
+              {detail && (
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <DetailField label="Address" value={detail.address || '—'} />
+                  <DetailField label="Gate hours" value={detail.hoursFrom || detail.hoursTo ? `${detail.hoursFrom || '?'} - ${detail.hoursTo || '?'}` : '—'} />
+                  <DetailField label="Gate delay" value={detail.gateDelayMinutes === null ? '—' : `${detail.gateDelayMinutes} min`} />
+                  <DetailField label="Emergency number" value={detail.emergencyNumber || '—'} />
+                  <DetailField label="Website" value={detail.website || '—'} />
+                  <DetailField label="GPS" value={detail.gpsCoordinates || '—'} />
+                </div>
+              )}
+              {detail?.notes && <p className="mt-4 whitespace-pre-wrap text-sm text-slate-600">{detail.notes}</p>}
             </Card>
 
-            <Card>
-              <div className="flex items-center justify-between">
-                <CardEyebrow>Resources</CardEyebrow>
-                <button type="button" className="text-xs font-bold text-gold hover:underline">
-                  View all
-                </button>
-              </div>
-              <ul className="mt-3 divide-y divide-[rgba(30,58,95,0.06)]">
-                {installation.resources.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between py-3">
-                    <span className="flex items-center gap-3 text-sm font-semibold text-navy">
-                      <FileText className="h-4 w-4 text-text-muted" aria-hidden />
-                      {r.label}
-                    </span>
-                    <button type="button" className="text-xs font-bold text-navy hover:underline">
-                      View
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <ResourcesCard
+              installationId={id}
+              resources={resources.data ?? []}
+              isLoading={resources.isLoading}
+              canManage={canManage}
+            />
 
-            <Card>
-              <div className="flex items-center justify-between">
-                <CardEyebrow>Housing Briefings</CardEyebrow>
-                <button type="button" className="text-xs font-bold text-gold hover:underline">
-                  View all
-                </button>
-              </div>
-              <ul className="mt-3 divide-y divide-[rgba(30,58,95,0.06)]">
-                {installation.housingBriefings.map((b) => (
-                  <li key={b.id} className="flex items-center justify-between py-3">
-                    <span className="flex items-center gap-3 text-sm font-semibold text-navy">
-                      <FileText className="h-4 w-4 text-text-muted" aria-hidden />
-                      {b.label}
-                    </span>
-                    <button type="button" className="text-xs font-bold text-navy hover:underline">
-                      View
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            <OfficesCard installationId={id} offices={detail?.offices ?? []} canManage={canManage} />
+
+            <BriefingsCard installationId={id} briefings={installation.housingBriefings} canManage={canManage} />
           </div>
 
-          <div>
-            <button
-              type="button"
-              className="flex w-full items-center justify-center gap-2 rounded-control border border-navy px-4 py-2.5 text-sm font-bold text-navy hover:bg-navy/5"
-            >
-              <Pencil className="h-4 w-4" aria-hidden />
-              Edit Installation
-            </button>
-          </div>
+          {canManage && (
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-control border border-navy px-4 py-2.5 text-sm font-bold text-navy hover:bg-navy/5"
+              >
+                <Pencil className="h-4 w-4" aria-hidden />
+                Edit Installation
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="flex w-full items-center justify-center gap-2 rounded-control bg-danger-bg px-4 py-2.5 text-sm font-bold text-danger hover:bg-danger-bg/70"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden />
+                Delete Installation
+              </button>
+            </div>
+          )}
         </div>
       </main>
+
+      <EditInstallationDialog open={editing} detail={detail} onClose={() => setEditing(false)} />
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this installation?"
+        description="Its offices and briefings are deleted too. Resources stay but lose their installation link. This cannot be undone."
+        confirmLabel="Delete"
+        isLoading={remove.isPending}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          const ok = await attempt(() => remove.mutateAsync(id), 'Could not delete installation');
+          if (ok) router.replace('/installations');
+        }}
+      />
     </>
   );
 }

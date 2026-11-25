@@ -9,6 +9,8 @@ export interface SetupStep {
 export interface UtilityProvider {
   id: string;
   name: string;
+  /** Legal/company name (the list shows displayName in `name`). */
+  legalName: string;
   displayName: string;
   type: UtilityType;
   coverage: string;

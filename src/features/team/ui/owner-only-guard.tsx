@@ -16,23 +16,24 @@
  * after mount avoids that — non-owners see a one-frame flash before being
  * routed away, which is an acceptable tradeoff for a mock-only guard.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { isOwner } from '@/shared/lib/permissions';
 
+function subscribe(onChange: () => void) {
+  window.addEventListener('storage', onChange);
+  return () => window.removeEventListener('storage', onChange);
+}
+
 export function OwnerOnlyGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [status, setStatus] = useState<'checking' | 'allowed' | 'denied'>('checking');
+  // null on the server / hydration pass ("checking"), then the real answer.
+  const owner = useSyncExternalStore<boolean | null>(subscribe, () => isOwner(), () => null);
 
   useEffect(() => {
-    if (isOwner()) {
-      setStatus('allowed');
-    } else {
-      setStatus('denied');
-      router.replace('/');
-    }
-  }, [router]);
+    if (owner === false) router.replace('/');
+  }, [owner, router]);
 
-  if (status === 'denied') return null;
+  if (owner === false) return null;
   return <>{children}</>;
 }

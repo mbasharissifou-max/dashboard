@@ -14,6 +14,7 @@ import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
+import { errorMessage } from '@/shared/lib/error-message';
 import { toast } from '@/shared/lib/toast';
 import {
   useAnnouncements,
@@ -68,8 +69,8 @@ export default function AnnouncementsPage() {
       setTitle('');
       setContent('');
       setAttachmentUrl('');
-    } catch (err: any) {
-      toast.error('Failed to create announcement', err?.message);
+    } catch (err) {
+      toast.error('Failed to create announcement', errorMessage(err));
     }
   }
 
@@ -80,7 +81,7 @@ export default function AnnouncementsPage() {
         dto: { isActive: !item.isActive },
       });
       toast.success(`Announcement ${item.isActive ? 'hidden' : 'activated'}`);
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to update announcement');
     }
   }
@@ -90,7 +91,7 @@ export default function AnnouncementsPage() {
     try {
       await deleteMut.mutateAsync(id);
       toast.success('Announcement deleted');
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to delete announcement');
     }
   }
@@ -133,7 +134,7 @@ export default function AnnouncementsPage() {
               {announcements.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-text-muted">
-                    No announcements published yet. Click "Create Announcement" to send one out.
+                    No announcements published yet. Click &quot;Create Announcement&quot; to send one out.
                   </td>
                 </tr>
               ) : (
@@ -247,7 +248,7 @@ export default function AnnouncementsPage() {
               </label>
               <select
                 value={audience}
-                onChange={(e) => setAudience(e.target.value as any)}
+                onChange={(e) => setAudience(e.target.value as AnnouncementItem['audience'])}
                 className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
               >
                 <option value="all">All Platform Users</option>

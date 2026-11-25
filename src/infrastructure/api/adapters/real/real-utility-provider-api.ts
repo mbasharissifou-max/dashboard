@@ -45,6 +45,7 @@ function toListItem(p: BackendProvider): UtilityProviderListItem {
 function toProvider(p: BackendProvider): UtilityProvider {
   return {
     ...toListItem(p),
+    legalName: p.name,
     displayName: p.displayName,
     rating: Number(p.rating) || 0,
     reviewCount: p.reviewCount,
@@ -71,6 +72,19 @@ export class RealUtilityProviderApi implements UtilityProviderApi {
 
   async getById(id: string) {
     return toProvider(await http.get<BackendProvider>(`/admin/utility-providers/${id}`));
+  }
+
+  async update(id: string, input: Partial<CreateUtilityProviderInput> & { status?: ProviderStatus }) {
+    return toProvider(
+      await http.patch<BackendProvider>(`/admin/utility-providers/${id}`, {
+        ...input,
+        type: input.type ? input.type.toLowerCase() : undefined,
+      }),
+    );
+  }
+
+  async remove(id: string) {
+    await http.delete(`/admin/utility-providers/${id}`);
   }
 
   async create(input: CreateUtilityProviderInput) {

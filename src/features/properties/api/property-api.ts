@@ -6,7 +6,7 @@ export interface PropertyApi {
   list(params?: ListQueryParams): Promise<PaginatedResponse<PropertyListItem>>;
   getById(id: string): Promise<Property>;
   approve(id: string): Promise<Property>;
-  reject(id: string): Promise<Property>;
+  reject(id: string, reason?: string): Promise<Property>;
   suspendLandlord(id: string): Promise<Property>;
   remove(id: string): Promise<void>;
 }

@@ -1,6 +1,6 @@
 import { http } from '../../http/http-client';
 import { listQuery, toPaginated, formatDateTime, type BackendPage } from './shared';
-import type { UserApi } from '@/features/users/api/user-api.contract';
+import type { UserApi, UserListFilters } from '@/features/users/api/user-api.contract';
 import type { ListQueryParams } from '../../types/pagination';
 import type { AppUser, AppUserListItem, UserActivityItem, UserRole, UserStatus } from '@/entities/user/model/types';
 
@@ -10,7 +10,7 @@ interface BackendUser {
   email: string;
   avatarUrl?: string | null;
   phone: string | null;
-  role: 'landlord' | 'military_family' | 'base_partner' | string;
+  role: 'landlord' | 'military_family' | 'service_provider' | null;
   status: UserStatus;
   createdAt: string;
   emailVerifiedAt: string | null;
@@ -18,14 +18,18 @@ interface BackendUser {
   idVerified: boolean;
 }
 
-/**
- * The dashboard only distinguishes Military / Landlord. Military families are
- * military; landlords and base partners both list housing/services, so they
- * show as Landlord.
- */
+/** Backend role -> dashboard label. Users who haven't picked a role yet are 'Unassigned'. */
 function toRole(role: BackendUser['role']): UserRole {
-  if (role === 'military_family') return 'Military';
-  return role === 'base_partner' ? 'Base Partner' : 'Landlord';
+  switch (role) {
+    case 'military_family':
+      return 'Military';
+    case 'landlord':
+      return 'Landlord';
+    case 'service_provider':
+      return 'Service Provider';
+    default:
+      return 'Unassigned';
+  }
 }
 
 function toListItem(u: BackendUser): AppUserListItem {
@@ -60,8 +64,10 @@ function toUser(u: BackendUser): AppUser {
 }
 
 export class RealUserApi implements UserApi {
-  async list(params: ListQueryParams = {}) {
-    const res = await http.get<BackendPage<BackendUser>>('/admin/users', { query: listQuery(params) });
+  async list(params: ListQueryParams & UserListFilters = {}) {
+    const res = await http.get<BackendPage<BackendUser>>('/admin/users', {
+      query: { ...listQuery(params), role: params.role, status: params.status },
+    });
     return toPaginated(res, toListItem);
   }
 

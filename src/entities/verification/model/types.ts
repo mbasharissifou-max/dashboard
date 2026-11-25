@@ -1,5 +1,5 @@
 export type VerificationStatus = 'pending' | 'approved' | 'rejected';
-export type VerificationType = 'landlord' | 'base_partner';
+export type VerificationType = 'landlord' | 'service_provider';
 
 export interface VerificationDocument {
   id: string;

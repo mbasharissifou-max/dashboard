@@ -3,14 +3,16 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { FileText } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Card } from '@/shared/ui/card';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { SearchInput } from '@/shared/ui/search-input';
 import { DataTable, type Column } from '@/shared/ui/data-table';
 import { useUsersList } from '@/features/users/hooks/use-users';
+import type { UserListFilters } from '@/features/users/api/user-api.contract';
 import type { AppUserListItem } from '@/entities/user/model/types';
+
+const SELECT_CLASS = 'h-11 rounded-control border border-[rgba(30,58,95,0.15)] bg-white px-3 text-sm text-navy';
 
 function initials(name: string) {
   return name.split(' ').map((p) => p[0]).join('').slice(0, 2).toUpperCase();
@@ -19,7 +21,15 @@ function initials(name: string) {
 export default function UserManagementPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const { data, isLoading } = useUsersList({ search, page, pageSize: 20 });
+  const [role, setRole] = useState<NonNullable<UserListFilters['role']> | ''>('');
+  const [status, setStatus] = useState<NonNullable<UserListFilters['status']> | ''>('');
+  const { data, isLoading } = useUsersList({
+    search,
+    page,
+    pageSize: 20,
+    role: role || undefined,
+    status: status || undefined,
+  });
 
   const columns: Column<AppUserListItem>[] = [
     {
@@ -65,23 +75,32 @@ export default function UserManagementPage() {
       <main className="flex-1 bg-app-bg p-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black text-navy">User Management</h1>
-          <button
-            type="button"
-            className="flex items-center gap-2 rounded-control bg-navy px-4 py-2.5 text-sm font-bold text-white hover:bg-navy/90"
-          >
-            <FileText className="h-4 w-4" aria-hidden />
-            Export
-          </button>
         </div>
 
         <Card>
-          <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search users..." />
+          <div className="flex flex-wrap gap-3">
+            <div className="min-w-[220px] flex-1">
+              <SearchInput value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Search users..." />
+            </div>
+            <select aria-label="Role" className={SELECT_CLASS} value={role} onChange={(e) => { setRole(e.target.value as typeof role); setPage(1); }}>
+              <option value="">All roles</option>
+              <option value="military_family">Military</option>
+              <option value="landlord">Landlord</option>
+              <option value="service_provider">Service Provider</option>
+            </select>
+            <select aria-label="Status" className={SELECT_CLASS} value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setPage(1); }}>
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="pending">Pending</option>
+              <option value="suspended">Suspended</option>
+            </select>
+          </div>
           <div className="mt-4">
             <DataTable
               columns={columns}
               rows={data?.data ?? []}
               isLoading={isLoading}
-              emptyMessage="No users match your search."
+              emptyMessage="No users match these filters."
               pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
             />
           </div>

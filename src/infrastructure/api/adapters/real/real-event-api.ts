@@ -1,12 +1,13 @@
 import { http } from '../../http/http-client';
 import { listQuery, toPaginated, type BackendPage } from './shared';
-import type { CreateEventDto, EventApi } from '@/features/events/api/event-api';
+import type { CreateEventDto, EventApi, UpdateEventDto } from '@/features/events/api/event-api';
 import type { ListQueryParams } from '../../types/pagination';
 import type {
   CommunityEvent,
   CommunityEventListItem,
   CommunityEventStatus,
   CommunityEventType,
+  EventAttendee,
   EventListFilters,
 } from '@/entities/event/model/types';
 
@@ -24,6 +25,7 @@ interface BackendEvent {
   attendeeCount?: number;
   poster?: { name?: string | null; email?: string | null } | null;
   installation?: { name?: string | null } | null;
+  installationId?: string | null;
 }
 
 function toItem(e: BackendEvent): CommunityEventListItem {
@@ -34,7 +36,7 @@ function toItem(e: BackendEvent): CommunityEventListItem {
     status: e.status,
     startsAt: e.startsAt,
     location: e.location ?? '',
-    organizer: e.poster?.name ?? 'Unknown',
+    organizer: e.poster?.name ?? 'HouseOPS Admin',
     installation: e.installation?.name ?? '—',
     attendeeCount: e.attendeeCount ?? 0,
   };
@@ -48,6 +50,7 @@ function toEvent(e: BackendEvent): CommunityEvent {
     organizerEmail: e.poster?.email ?? '',
     maxParticipants: e.maxParticipants ?? null,
     coverImageUrl: e.coverImageUrl ?? null,
+    installationId: e.installationId ?? null,
   };
 }
 
@@ -66,6 +69,18 @@ export class RealEventApi implements EventApi {
   async create(dto: CreateEventDto) {
     const res = await http.post<BackendEvent>('/admin/events', dto);
     return toEvent(res);
+  }
+
+  async update(id: string, dto: UpdateEventDto) {
+    return toEvent(await http.patch<BackendEvent>(`/admin/events/${id}`, dto));
+  }
+
+  async publish(id: string) {
+    return toEvent(await http.patch<BackendEvent>(`/admin/events/${id}/publish`, {}));
+  }
+
+  async attendees(id: string) {
+    return http.get<EventAttendee[]>(`/admin/events/${id}/attendees`);
   }
 
   async unpublish(id: string) {

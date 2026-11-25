@@ -3,11 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   servicesApi,
+  type BookingsQuery,
   type CreateListingOnBehalfDto,
 } from '../api/services-api';
 
 const PROVIDERS_KEY = ['admin', 'services', 'providers'];
 const LISTINGS_KEY = ['admin', 'services', 'listings'];
+const BOOKINGS_KEY = ['admin', 'services', 'bookings'];
 
 export function useServiceProviders() {
   return useQuery({
@@ -67,6 +69,27 @@ export function useUpdateServiceListing() {
   });
 }
 
+export function useApproveListing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => servicesApi.approveListing(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: LISTINGS_KEY });
+    },
+  });
+}
+
+export function useRejectListing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      servicesApi.rejectListing(id, reason),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: LISTINGS_KEY });
+    },
+  });
+}
+
 export function useDeleteServiceListing() {
   const qc = useQueryClient();
   return useMutation({
@@ -75,4 +98,46 @@ export function useDeleteServiceListing() {
       qc.invalidateQueries({ queryKey: LISTINGS_KEY });
     },
   });
+}
+
+export function useAdminBookings(query: BookingsQuery) {
+  return useQuery({
+    queryKey: [...BOOKINGS_KEY, 'list', query],
+    queryFn: () => servicesApi.listBookings(query),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useBookingsSummary() {
+  return useQuery({
+    queryKey: [...BOOKINGS_KEY, 'summary'],
+    queryFn: () => servicesApi.bookingsSummary(),
+  });
+}
+
+function useBookingMutation<V>(fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: BOOKINGS_KEY });
+    },
+  });
+}
+
+export function useRefundBooking() {
+  return useBookingMutation(
+    ({ id, amount, reason }: { id: string; amount?: number; reason: string }) =>
+      servicesApi.refundBooking(id, { amount, reason }),
+  );
+}
+
+export function useCancelBooking() {
+  return useBookingMutation(({ id, reason }: { id: string; reason: string }) =>
+    servicesApi.cancelBooking(id, reason),
+  );
+}
+
+export function useReleaseBooking() {
+  return useBookingMutation((id: string) => servicesApi.releaseBooking(id));
 }

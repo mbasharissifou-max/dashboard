@@ -50,13 +50,13 @@ export class RealAuthApi implements AuthApi {
     };
   }
 
-  /** The 6-digit code emailed by "Forgot password" — signs the admin in. */
-  async verifyEmail({ email, code }: VerifyEmailPayload): Promise<AuthSession> {
-    const result = await http.post<BackendAuthResult>(
-      '/admin/auth/verify-reset-otp',
-      { email, otp: code },
-      { auth: false },
-    );
+  /** The 6-digit code emailed by "Forgot password" — returns a token to set a new password. */
+  async verifyEmail({ email, code }: VerifyEmailPayload): Promise<{ resetToken: string }> {
+    return http.post<{ resetToken: string }>('/admin/auth/verify-reset-otp', { email, otp: code }, { auth: false });
+  }
+
+  async resetPassword(payload: { resetToken: string; newPassword: string }): Promise<AuthSession> {
+    const result = await http.post<BackendAuthResult>('/admin/auth/reset-password', payload, { auth: false });
     return toSession(result);
   }
 

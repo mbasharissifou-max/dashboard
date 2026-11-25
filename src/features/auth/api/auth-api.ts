@@ -3,7 +3,9 @@ import type { LoginCredentials, LoginResult, VerifyEmailPayload, AuthSession } f
 
 export interface AuthApi {
   login(credentials: LoginCredentials): Promise<LoginResult>;
-  verifyEmail(payload: VerifyEmailPayload): Promise<AuthSession>;
+  /** Verifies the emailed reset code; returns a one-time token for resetPassword. */
+  verifyEmail(payload: VerifyEmailPayload): Promise<{ resetToken: string }>;
+  resetPassword(payload: { resetToken: string; newPassword: string }): Promise<AuthSession>;
   resendCode(email: string): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   changePassword(payload: { currentPassword: string; newPassword: string }): Promise<{

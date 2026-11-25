@@ -19,6 +19,15 @@ export interface CommunityEvent extends CommunityEventListItem {
   organizerEmail: string;
   maxParticipants: number | null;
   coverImageUrl: string | null;
+  installationId: string | null;
+}
+
+export interface EventAttendee {
+  userId: string;
+  name: string;
+  email: string | null;
+  status: 'confirmed' | 'pending' | 'cancelled';
+  registeredAt: string;
 }
 
 export interface EventListFilters {

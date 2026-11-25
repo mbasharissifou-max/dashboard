@@ -10,6 +10,8 @@ import { Card } from '@/shared/ui/card';
 import { DataTable, type Column } from '@/shared/ui/data-table';
 import { Dialog } from '@/shared/ui/dialog';
 import { Button } from '@/shared/ui/button';
+import { SearchInput } from '@/shared/ui/search-input';
+import { useHasPermission } from '@/shared/lib/use-permission';
 import { FormField } from '@/shared/ui/form-field';
 import { useInstallations, useCreateInstallation } from '@/features/installations/hooks/use-installations';
 import { addInstallationFormSchema, type AddInstallationFormValues } from '@/features/installations/model/schema';
@@ -71,8 +73,11 @@ function AddInstallationDialog({ open, onClose }: { open: boolean; onClose: () =
 }
 
 export default function InstallationsPage() {
-  const { data, isLoading } = useInstallations();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const { data, isLoading } = useInstallations({ search, page, pageSize: 20 });
   const [dialogOpen, setDialogOpen] = useState(false);
+  const canManage = useHasPermission('installations:manage');
 
   const columns: Column<Installation>[] = [
     {
@@ -108,6 +113,7 @@ export default function InstallationsPage() {
       <main className="flex-1 bg-app-bg p-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-black text-navy">Installation Management</h1>
+          {canManage && (
           <button
             type="button"
             onClick={() => setDialogOpen(true)}
@@ -116,15 +122,26 @@ export default function InstallationsPage() {
             <Plus className="h-4 w-4" aria-hidden />
             Add Installation
           </button>
+          )}
         </div>
         <Card>
-          <DataTable
-            columns={columns}
-            rows={data ?? []}
-            isLoading={isLoading}
-            emptyMessage="No installations yet."
-            clientPagination={{ pageSize: 20 }}
+          <SearchInput
+            value={search}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            placeholder="Search by name or city..."
           />
+          <div className="mt-4">
+            <DataTable
+              columns={columns}
+              rows={data?.data ?? []}
+              isLoading={isLoading}
+              emptyMessage="No installations match your search."
+              pagination={data ? { page, totalPages: data.totalPages, total: data.total, onPageChange: setPage } : undefined}
+            />
+          </div>
         </Card>
       </main>
 

@@ -1,13 +1,26 @@
 'use client';
 
 import { use, useState } from 'react';
-import { Star, Briefcase, Clock, Monitor, Building2, MapPin, DollarSign, Award, GraduationCap, Check, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Star, Briefcase, Clock, Monitor, Building2, MapPin, DollarSign, Award, GraduationCap, Check, X, Pencil, Trash2 } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Card, CardEyebrow } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { StatusBadge } from '@/shared/ui/status-badge';
-import { useJobListing, useApproveJob, useRejectJob } from '@/features/employment/hooks/use-employment';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { ReasonDialog } from '@/shared/ui/reason-dialog';
+import { useHasPermission } from '@/shared/lib/use-permission';
+import { attempt } from '@/shared/lib/attempt';
+import {
+  useJobListing,
+  useApproveJob,
+  useRejectJob,
+  useUpdateJob,
+  useDeleteJob,
+} from '@/features/employment/hooks/use-employment';
+import { JobFormDialog } from '@/features/employment/ui/job-form-dialog';
+import { ApplicantsCard } from '@/features/employment/ui/applicants-card';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -19,6 +32,13 @@ const STATUS_LABELS: Record<string, string> = {
 
 export default function JobListingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
+  const canManage = useHasPermission('job_listings:manage');
+  const updateJob = useUpdateJob();
+  const deleteJob = useDeleteJob();
+  const [editing, setEditing] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const { data: job, isLoading, error } = useJobListing(id);
   const approve = useApproveJob();
   const reject = useRejectJob();
@@ -34,17 +54,13 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
     }
   }
 
-  async function handleReject() {
+  async function handleReject(reason: string) {
     setActionError(null);
-    const reason = window.prompt('Why is this job being sent back? (the partner will see this)', 'Please review the details and publish again.');
-    if (reason === null) return; // cancelled
-    if (!reason.trim()) {
-      setActionError('A reason is required to send a job back.');
-      return;
-    }
     try {
-      await reject.mutateAsync({ id, reason: reason.trim() });
+      await reject.mutateAsync({ id, reason });
+      setRejecting(false);
     } catch (e) {
+      setRejecting(false);
       setActionError(e instanceof ApiError ? e.message : 'Could not reject this job.');
     }
   }
@@ -118,6 +134,19 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
             </div>
           </Card>
 
+          {canManage && (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
+                Edit
+              </Button>
+              <Button variant="danger" onClick={() => setConfirmDelete(true)}>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                Delete
+              </Button>
+            </div>
+          )}
+
           {(job.status === 'pending' || job.rejectionReason) && (
             <Card className="space-y-3">
               <CardEyebrow>Review</CardEyebrow>
@@ -132,7 +161,7 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
                     <Check className="h-3.5 w-3.5" aria-hidden />
                     Approve
                   </Button>
-                  <Button variant="danger" onClick={handleReject} isLoading={reject.isPending} disabled={isBusy}>
+                  <Button variant="danger" onClick={() => setRejecting(true)} isLoading={reject.isPending} disabled={isBusy}>
                     <X className="h-3.5 w-3.5" aria-hidden />
                     Reject
                   </Button>
@@ -164,6 +193,8 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
             <p className="mt-3 text-sm leading-relaxed text-slate-600">{job.about}</p>
           </Card>
 
+          <ApplicantsCard jobId={id} canManage={canManage} />
+
           <Card>
             <CardEyebrow>Benefits &amp; Perks</CardEyebrow>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -176,6 +207,38 @@ export default function JobListingDetailPage({ params }: { params: Promise<{ id:
           </Card>
         </div>
       </main>
+
+      <JobFormDialog
+        open={editing}
+        initial={job.form}
+        isSaving={updateJob.isPending}
+        onClose={() => setEditing(false)}
+        onSubmit={async (dto) => {
+          await updateJob.mutateAsync({ id, dto });
+          setEditing(false);
+        }}
+      />
+      <ReasonDialog
+        open={rejecting}
+        title="Send this job back"
+        description="The reason is saved with the listing and sent to the poster, if there is one."
+        confirmLabel="Send Back"
+        isLoading={reject.isPending}
+        onClose={() => setRejecting(false)}
+        onConfirm={handleReject}
+      />
+      <ConfirmDialog
+        open={confirmDelete}
+        title="Delete this job listing?"
+        description="Its applications are deleted too. This cannot be undone."
+        confirmLabel="Delete"
+        isLoading={deleteJob.isPending}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={async () => {
+          const ok = await attempt(() => deleteJob.mutateAsync(id), 'Could not delete job');
+          if (ok) router.replace('/job-listings');
+        }}
+      />
     </>
   );
 }

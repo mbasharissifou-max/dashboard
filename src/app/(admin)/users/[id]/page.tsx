@@ -10,6 +10,8 @@ import { Button } from '@/shared/ui/button';
 import { StatusBadge } from '@/shared/ui/status-badge';
 import { DetailField } from '@/shared/ui/detail-field';
 import { useUser, useSuspendUser, useReactivateUser } from '@/features/users/hooks/use-users';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { useHasPermission } from '@/shared/lib/use-permission';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
 
 function initials(name: string) {
@@ -22,6 +24,8 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
   const suspend = useSuspendUser();
   const reactivate = useReactivateUser();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const canManage = useHasPermission('users:manage');
 
   async function handleToggleStatus() {
     setActionError(null);
@@ -31,7 +35,9 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       } else {
         await suspend.mutateAsync(id);
       }
+      setConfirming(false);
     } catch (e) {
+      setConfirming(false);
       setActionError(e instanceof ApiError ? e.message : 'Could not update this user.');
     }
   }
@@ -89,14 +95,16 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                   {actionError}
                 </p>
               )}
-              <Button
-                variant={user.status === 'suspended' ? 'primary' : 'danger'}
-                className="w-full"
-                onClick={handleToggleStatus}
-                isLoading={isBusy}
-              >
-                {user.status === 'suspended' ? 'Reactivate User' : 'Suspend User'}
-              </Button>
+              {canManage && (
+                <Button
+                  variant={user.status === 'suspended' ? 'primary' : 'danger'}
+                  className="w-full"
+                  onClick={() => (user.status === 'suspended' ? handleToggleStatus() : setConfirming(true))}
+                  isLoading={isBusy}
+                >
+                  {user.status === 'suspended' ? 'Reactivate User' : 'Suspend User'}
+                </Button>
+              )}
             </Card>
           </div>
 
@@ -150,6 +158,16 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           </div>
         </div>
       </main>
+
+      <ConfirmDialog
+        open={confirming}
+        title={`Suspend ${user.name}?`}
+        description="They are signed out everywhere and cannot sign in until you reactivate them."
+        confirmLabel="Suspend"
+        isLoading={suspend.isPending}
+        onClose={() => setConfirming(false)}
+        onConfirm={handleToggleStatus}
+      />
     </>
   );
 }

@@ -203,8 +203,8 @@ export class RealPropertyApi implements PropertyApi {
     return this.fetchOne(id);
   }
 
-  async reject(id: string) {
-    await http.patch(`/admin/properties/${id}/reject`, { reason: 'Rejected by admin.' });
+  async reject(id: string, reason?: string) {
+    await http.patch(`/admin/properties/${id}/reject`, { reason: reason?.trim() || 'Rejected by admin.' });
     return this.fetchOne(id);
   }
 

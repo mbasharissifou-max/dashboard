@@ -20,6 +20,8 @@ import { Card } from '@/shared/ui/card';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { Tabs } from '@/shared/ui/tabs';
+import { ReasonDialog } from '@/shared/ui/reason-dialog';
+import { errorMessage } from '@/shared/lib/error-message';
 import { toast } from '@/shared/lib/toast';
 import {
   useServiceProviders,
@@ -28,17 +30,31 @@ import {
   useCreateListingOnBehalf,
   useUpdateServiceListing,
   useDeleteServiceListing,
+  useApproveListing,
+  useRejectListing,
+  useBookingsSummary,
 } from '@/features/services/hooks/use-services';
+import { BookingsPanel } from '@/features/services/components/bookings-panel';
 import type {
   ServiceProviderItem,
   ServiceListingItem,
   CreateListingOnBehalfDto,
 } from '@/features/services/api/services-api';
 
+type ServicesTab = 'providers' | 'listings' | 'bookings';
+
 const TAB_OPTIONS = [
   { value: 'providers', label: 'Service Providers' },
   { value: 'listings', label: 'All Service Listings' },
+  { value: 'bookings', label: 'Bookings & Payments' },
 ];
+
+const PAYOUT_LABEL: Record<string, string> = {
+  none: 'Payouts not set up',
+  onboarding: 'Setup unfinished',
+  active: 'Payouts active',
+  restricted: 'Payouts restricted',
+};
 
 const CATEGORY_COLORS: Record<string, string> = {
   moving: 'bg-blue-100 text-blue-700 border-blue-200',
@@ -49,7 +65,7 @@ const CATEGORY_COLORS: Record<string, string> = {
 };
 
 export default function ServicesPage() {
-  const [activeTab, setActiveTab] = useState<'providers' | 'listings'>('providers');
+  const [activeTab, setActiveTab] = useState<ServicesTab>('providers');
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [selectedProviderId, setSelectedProviderId] = useState<string>('');
 
@@ -68,8 +84,12 @@ export default function ServicesPage() {
   const createListingMut = useCreateListingOnBehalf();
   const updateListingMut = useUpdateServiceListing();
   const deleteListingMut = useDeleteServiceListing();
+  const approveMut = useApproveListing();
+  const rejectMut = useRejectListing();
+  const [pendingOnly, setPendingOnly] = useState(false);
+  const [rejectTarget, setRejectTarget] = useState<ServiceListingItem | null>(null);
 
-  function openCreateForProvider(providerId: string, defaultCategory?: any) {
+  function openCreateForProvider(providerId: string, defaultCategory?: CreateListingOnBehalfDto['category']) {
     setSelectedProviderId(providerId);
     if (defaultCategory) setCategory(defaultCategory);
     setIsCreateOpen(true);
@@ -98,8 +118,8 @@ export default function ServicesPage() {
       setTitle('');
       setDescription('');
       setLocation('');
-    } catch (err: any) {
-      toast.error('Failed to create listing', err?.message || 'Check your input');
+    } catch (err) {
+      toast.error('Failed to create listing', errorMessage(err) || 'Check your input');
     }
   }
 
@@ -110,7 +130,7 @@ export default function ServicesPage() {
         dto: { isActive: !item.isActive },
       });
       toast.success(`Listing ${item.isActive ? 'deactivated' : 'activated'}`);
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to update listing');
     }
   }
@@ -120,8 +140,28 @@ export default function ServicesPage() {
     try {
       await deleteListingMut.mutateAsync(id);
       toast.success('Listing deleted');
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to delete listing');
+    }
+  }
+
+  async function handleApprove(item: ServiceListingItem) {
+    try {
+      await approveMut.mutateAsync(item.id);
+      toast.success('Listing approved');
+    } catch (err) {
+      toast.error('Failed to approve listing', errorMessage(err));
+    }
+  }
+
+  async function handleReject(reason: string) {
+    if (!rejectTarget) return;
+    try {
+      await rejectMut.mutateAsync({ id: rejectTarget.id, reason });
+      toast.success('Listing rejected; the provider was notified');
+      setRejectTarget(null);
+    } catch (err) {
+      toast.error('Failed to reject listing', errorMessage(err));
     }
   }
 
@@ -136,15 +176,17 @@ export default function ServicesPage() {
           ? 'Provider verification revoked'
           : 'Provider verified successfully',
       );
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to update verification status');
     }
   }
 
-  const totalEarningsAll = providers.reduce(
-    (acc, p) => acc + Number(p.totalEarnings || 0),
-    0,
-  );
+  const { data: summary } = useBookingsSummary();
+  const bookableCount = providers.filter((p) => p.bookable).length;
+  const pendingListingsCount = listings.filter((l) => l.approvalStatus === 'pending').length;
+  const visibleListings = pendingOnly
+    ? listings.filter((l) => l.approvalStatus === 'pending')
+    : listings;
   const activeListingsCount = listings.filter((l) => l.isActive).length;
 
   return (
@@ -176,21 +218,21 @@ export default function ServicesPage() {
         </Card>
         <Card className="p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
-            Total Completed Orders
+            Bookable Providers
           </p>
           <p className="mt-2 text-2xl font-black text-navy">
-            {providers.reduce((sum, p) => sum + Number(p.totalOrders || 0), 0)}
+            {bookableCount} / {providers.length}
           </p>
-          <p className="mt-1 text-xs text-text-muted">Marketplace fulfillment</p>
+          <p className="mt-1 text-xs text-text-muted">Verified and payouts set up</p>
         </Card>
         <Card className="p-5">
           <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
-            Gross Volume
+            Paid Bookings Volume
           </p>
           <p className="mt-2 text-2xl font-black text-gold">
-            ${totalEarningsAll.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            ${(summary?.gross ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </p>
-          <p className="mt-1 text-xs text-text-muted">Processed via Stripe</p>
+          <p className="mt-1 text-xs text-text-muted">Collected through Stripe</p>
         </Card>
       </div>
 
@@ -198,7 +240,7 @@ export default function ServicesPage() {
         <Tabs
           options={TAB_OPTIONS}
           value={activeTab}
-          onChange={(v) => setActiveTab(v as any)}
+          onChange={(v) => setActiveTab(v as ServicesTab)}
         />
         <Button
           onClick={() => {
@@ -231,7 +273,7 @@ export default function ServicesPage() {
                   <th className="p-4">Category</th>
                   <th className="p-4">Location</th>
                   <th className="p-4">Rating</th>
-                  <th className="p-4">Orders & Earnings</th>
+                  <th className="p-4">Payouts & Bookings</th>
                   <th className="p-4">Verification</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
@@ -275,9 +317,12 @@ export default function ServicesPage() {
                       </td>
                       <td className="p-4">
                         <p className="font-semibold text-navy">
-                          ${Number(p.totalEarnings || 0).toLocaleString()}
+                          {PAYOUT_LABEL[p.stripeAccountStatus ?? 'none'] ?? 'Not set up'}
                         </p>
-                        <p className="text-xs text-text-muted">{p.totalOrders || 0} orders</p>
+                        <p className="text-xs text-text-muted">
+                          {p.bookingCount ?? 0} {p.bookingCount === 1 ? 'booking' : 'bookings'}
+                          {p.bookable ? ' · visible to families' : ' · hidden from families'}
+                        </p>
                       </td>
                       <td className="p-4">
                         {p.isVerified ? (
@@ -316,6 +361,8 @@ export default function ServicesPage() {
             </table>
           </div>
         </Card>
+      ) : activeTab === 'bookings' ? (
+        <BookingsPanel />
       ) : (
         <Card className="overflow-hidden">
           <div className="border-b border-border-subtle p-4 bg-surface-muted/30">
@@ -323,6 +370,14 @@ export default function ServicesPage() {
             <p className="text-xs text-text-muted">
               Oversee and manage active service offerings across the military marketplace.
             </p>
+            <label className="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-navy">
+              <input
+                type="checkbox"
+                checked={pendingOnly}
+                onChange={(e) => setPendingOnly(e.target.checked)}
+              />
+              Pending approval only ({pendingListingsCount})
+            </label>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -334,18 +389,21 @@ export default function ServicesPage() {
                   <th className="p-4">Price / Model</th>
                   <th className="p-4">Origin</th>
                   <th className="p-4">Status</th>
+                  <th className="p-4">Approval</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle">
-                {listings.length === 0 ? (
+                {visibleListings.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-text-muted">
-                      No service listings found. Click "Create Listing on Behalf" to publish one.
+                    <td colSpan={8} className="p-8 text-center text-text-muted">
+                      {pendingOnly
+                        ? 'No listings are waiting for approval.'
+                        : 'No service listings found.'} Click &quot;Create Listing on Behalf&quot; to publish one.
                     </td>
                   </tr>
                 ) : (
-                  listings.map((l) => (
+                  visibleListings.map((l) => (
                     <tr key={l.id} className="hover:bg-surface-muted/20">
                       <td className="p-4">
                         <p className="font-bold text-navy">{l.title}</p>
@@ -396,8 +454,49 @@ export default function ServicesPage() {
                           {l.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
+                      <td className="p-4">
+                        <span
+                          className={`inline-block rounded px-2 py-0.5 text-xs font-bold ${
+                            l.approvalStatus === 'approved'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : l.approvalStatus === 'rejected'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {l.approvalStatus === 'approved'
+                            ? 'Approved'
+                            : l.approvalStatus === 'rejected'
+                              ? 'Rejected'
+                              : 'Pending'}
+                        </span>
+                        {l.approvalStatus === 'rejected' && l.rejectionReason && (
+                          <p className="mt-1 line-clamp-2 max-w-[200px] text-[11px] text-text-muted">
+                            {l.rejectionReason}
+                          </p>
+                        )}
+                      </td>
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          {l.approvalStatus !== 'approved' && (
+                            <Button
+                              size="sm"
+                              onClick={() => handleApprove(l)}
+                              disabled={approveMut.isPending}
+                              className="bg-emerald-600 text-white hover:bg-emerald-700"
+                            >
+                              Approve
+                            </Button>
+                          )}
+                          {l.approvalStatus !== 'rejected' && (
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={() => setRejectTarget(l)}
+                            >
+                              Reject
+                            </Button>
+                          )}
                           <Button
                             variant="secondary"
                             size="sm"
@@ -424,6 +523,20 @@ export default function ServicesPage() {
           </div>
         </Card>
       )}
+
+      <ReasonDialog
+        open={rejectTarget !== null}
+        title="Reject listing"
+        description={
+          rejectTarget
+            ? `Tell the provider why "${rejectTarget.title}" cannot be published yet.`
+            : undefined
+        }
+        confirmLabel="Reject listing"
+        isLoading={rejectMut.isPending}
+        onClose={() => setRejectTarget(null)}
+        onConfirm={handleReject}
+      />
 
       {/* Modal: Create Listing on Behalf */}
       <Dialog
@@ -456,7 +569,7 @@ export default function ServicesPage() {
             </label>
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value as any)}
+              onChange={(e) => setCategory(e.target.value as CreateListingOnBehalfDto['category'])}
               className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
             >
               <option value="moving">Moving Company</option>
@@ -516,7 +629,7 @@ export default function ServicesPage() {
               </label>
               <select
                 value={pricingType}
-                onChange={(e) => setPricingType(e.target.value as any)}
+                onChange={(e) => setPricingType(e.target.value as NonNullable<CreateListingOnBehalfDto['pricingType']>)}
                 className="mt-1 w-full rounded-control border border-border-subtle p-2 text-sm"
               >
                 <option value="fixed">Fixed Price</option>

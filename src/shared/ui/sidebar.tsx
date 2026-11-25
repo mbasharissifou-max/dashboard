@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Home, ChevronLeft, ChevronRight, LogOut, X } from 'lucide-react';
@@ -8,7 +7,7 @@ import { getNavSections } from '@/shared/config/nav';
 import { cn } from '@/shared/lib/cn';
 import { useSidebarStore } from '@/shared/store/sidebar-store';
 import { logout } from '@/shared/lib/auth';
-import { isOwner } from '@/shared/lib/permissions';
+import { useAdminAccess } from '@/shared/lib/use-permission';
 
 function SidebarContent({
   collapsed,
@@ -19,17 +18,10 @@ function SidebarContent({
 }) {
   const pathname = usePathname();
 
-  // `isOwner()` reads localStorage/cookies, which don't exist during SSR.
-  // Always start from the same (non-owner) nav the server rendered, then
-  // reveal owner-only items after mount once we can safely check the
-  // client's session. This avoids a hydration mismatch at the cost of the
-  // owner-only items popping in a frame after first paint.
-  const [ownerNav, setOwnerNav] = useState(false);
-  useEffect(() => {
-    setOwnerNav(isOwner());
-  }, []);
-
-  const navSections = getNavSections(ownerNav);
+  // Items the admin has no permission for are hidden (the server enforces it too).
+  // Before hydration nobody is known, so only unrestricted items render.
+  const { isOwner, permissions } = useAdminAccess();
+  const navSections = getNavSections(isOwner, permissions);
 
   return (
     <>

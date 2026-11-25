@@ -24,20 +24,21 @@ export function useLogin() {
   });
 }
 
-export function useVerifyEmail(mode: 'signup' | 'reset' = 'signup') {
-  const queryClient = useQueryClient();
+export function useVerifyEmail() {
   return useMutation({
     mutationFn: (payload: VerifyEmailPayload) => authApi.verifyEmail(payload),
+  });
+}
+
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { resetToken: string; newPassword: string }) => authApi.resetPassword(payload),
     onSuccess: (session) => {
       setSession(session);
-      // Fresh session — make sure no stale cached data from a previous
-      // user leaks into the newly authenticated app shell.
+      // Fresh session: make sure no stale cached data from a previous user leaks in.
       queryClient.clear();
-      if (mode === 'reset') {
-        toast.success('Identity verified', 'You can now sign in with your account.');
-      } else {
-        toast.success('Email verified', `Welcome, ${session.name}.`);
-      }
+      toast.success('Password updated', `Welcome back, ${session.name}.`);
     },
   });
 }

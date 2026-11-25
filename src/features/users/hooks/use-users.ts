@@ -3,8 +3,9 @@ import { userApi } from '../api/user-api';
 import { userKeys } from '../api/query-keys';
 import { toast } from '@/shared/lib/toast';
 import type { ListQueryParams } from '@/infrastructure/api/types/pagination';
+import type { UserListFilters } from '../api/user-api.contract';
 
-export function useUsersList(params: ListQueryParams = {}) {
+export function useUsersList(params: ListQueryParams & UserListFilters = {}) {
   return useQuery({
     queryKey: userKeys.list(params),
     queryFn: () => userApi.list(params),

@@ -23,7 +23,15 @@ export type Permission =
   | 'installations:view'
   | 'installations:manage'
   | 'cms:view'
-  | 'cms:manage';
+  | 'cms:manage'
+  | 'marketplace:view'
+  | 'marketplace:manage'
+  | 'announcements:view'
+  | 'announcements:manage'
+  | 'events:view'
+  | 'events:manage'
+  | 'reports:view'
+  | 'reports:manage';
 
 export interface PermissionGroup {
   resource: string;
@@ -46,6 +54,20 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
   { resource: 'job_listings', label: 'Job Listings', view: 'job_listings:view', manage: 'job_listings:manage' },
   { resource: 'installations', label: 'Installations', view: 'installations:view', manage: 'installations:manage' },
   { resource: 'cms', label: 'CMS', view: 'cms:view', manage: 'cms:manage' },
+  {
+    resource: 'marketplace',
+    label: 'Services Marketplace & Commissions',
+    view: 'marketplace:view',
+    manage: 'marketplace:manage',
+  },
+  { resource: 'events', label: 'Events', view: 'events:view', manage: 'events:manage' },
+  { resource: 'reports', label: 'Reports & Moderation', view: 'reports:view', manage: 'reports:manage' },
+  {
+    resource: 'announcements',
+    label: 'Announcements',
+    view: 'announcements:view',
+    manage: 'announcements:manage',
+  },
 ];
 
 /**

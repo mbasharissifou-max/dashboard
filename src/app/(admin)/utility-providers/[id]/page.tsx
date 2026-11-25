@@ -1,16 +1,32 @@
 'use client';
 
-import { use } from 'react';
-import { Globe, Phone, MapPin, Zap, Star, Clock } from 'lucide-react';
+import { use, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Globe, Phone, MapPin, Zap, Star, Clock, Pencil, Trash2, Power } from 'lucide-react';
 import { TopBar } from '@/shared/ui/topbar';
 import { Breadcrumb } from '@/shared/ui/breadcrumb';
 import { Card, CardEyebrow } from '@/shared/ui/card';
-import { useUtilityProvider } from '@/features/utility-providers/hooks/use-utility-providers';
+import { Button } from '@/shared/ui/button';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
+import { useHasPermission } from '@/shared/lib/use-permission';
+import { attempt } from '@/shared/lib/attempt';
+import {
+  useDeleteUtilityProvider,
+  useUpdateUtilityProvider,
+  useUtilityProvider,
+} from '@/features/utility-providers/hooks/use-utility-providers';
+import { ProviderFormDialog } from '@/features/utility-providers/ui/provider-form-dialog';
 import { ApiError } from '@/infrastructure/api/errors/api-error';
 
 export default function UtilityProviderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const router = useRouter();
   const { data: provider, isLoading, error } = useUtilityProvider(id);
+  const canManage = useHasPermission('utility_providers:manage');
+  const update = useUpdateUtilityProvider();
+  const remove = useDeleteUtilityProvider();
+  const [editing, setEditing] = useState(false);
+  const [confirm, setConfirm] = useState<'delete' | 'disable' | null>(null);
 
   if (isLoading) {
     return (
@@ -45,6 +61,33 @@ export default function UtilityProviderDetailPage({ params }: { params: Promise<
         <Breadcrumb items={[{ label: 'Utility Providers', href: '/utility-providers' }, { label: provider.name }]} />
 
         <div className="mt-4 space-y-4">
+          {canManage && (
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <Pencil className="h-3.5 w-3.5" aria-hidden />
+                Edit
+              </Button>
+              {provider.status === 'active' ? (
+                <Button variant="secondary" onClick={() => setConfirm('disable')}>
+                  <Power className="h-3.5 w-3.5" aria-hidden />
+                  Disable
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  isLoading={update.isPending}
+                  onClick={() => attempt(() => update.mutateAsync({ id, input: { status: 'active' } }), 'Could not enable provider')}
+                >
+                  <Power className="h-3.5 w-3.5" aria-hidden />
+                  Enable
+                </Button>
+              )}
+              <Button variant="danger" onClick={() => setConfirm('delete')}>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden />
+                Delete
+              </Button>
+            </div>
+          )}
           <Card>
             <div className="flex items-center gap-4">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-navy text-white">
@@ -69,7 +112,7 @@ export default function UtilityProviderDetailPage({ params }: { params: Promise<
                       ★ Military Friendly
                     </span>
                   )}
-                  <span className="rounded-full bg-success-bg px-2.5 py-1 text-xs font-bold text-success">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${provider.status === 'active' ? 'bg-success-bg text-success' : 'bg-danger-bg text-danger'}`}>
                     ● {provider.status === 'active' ? 'Active' : 'Disabled'}
                   </span>
                 </div>
@@ -106,6 +149,38 @@ export default function UtilityProviderDetailPage({ params }: { params: Promise<
           </Card>
         </div>
       </main>
+
+      <ProviderFormDialog
+        open={editing}
+        provider={provider}
+        isSaving={update.isPending}
+        onClose={() => setEditing(false)}
+        onSubmit={async (input) => {
+          await update.mutateAsync({ id, input });
+          setEditing(false);
+        }}
+      />
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm === 'delete' ? 'Delete this provider?' : 'Disable this provider?'}
+        description={
+          confirm === 'delete'
+            ? 'It is removed from the catalog permanently, along with its setup guide. Disable it instead to hide it without losing data.'
+            : 'It is hidden from the app but kept here. You can enable it again any time.'
+        }
+        confirmLabel={confirm === 'delete' ? 'Delete' : 'Disable'}
+        isLoading={update.isPending || remove.isPending}
+        onClose={() => setConfirm(null)}
+        onConfirm={async () => {
+          const ok =
+            confirm === 'delete'
+              ? await attempt(() => remove.mutateAsync(id), 'Could not delete provider')
+              : await attempt(() => update.mutateAsync({ id, input: { status: 'disabled' } }), 'Could not disable provider');
+          if (!ok) return;
+          setConfirm(null);
+          if (confirm === 'delete') router.replace('/utility-providers');
+        }}
+      />
     </>
   );
 }

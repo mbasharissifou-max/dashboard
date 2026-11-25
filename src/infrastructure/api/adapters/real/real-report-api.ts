@@ -4,10 +4,12 @@ import type { ReportApi } from '@/features/reports/api/report-api';
 import type { ListQueryParams } from '../../types/pagination';
 import type {
   Report,
+  ReportAction,
   ReportListFilters,
   ReportListItem,
   ReportPriority,
   ReportStatus,
+  ReportTarget,
   ReportTargetType,
 } from '@/entities/report/model/types';
 
@@ -19,6 +21,8 @@ interface BackendReport {
   status: ReportStatus;
   description: string;
   createdAt: string;
+  archivedAt?: string | null;
+  target?: ReportTarget | null;
   reporter?: { name?: string | null; email?: string | null } | null;
   timeline?: { id: string; title: string; actor: string; occurredAt: string }[];
 }
@@ -34,6 +38,7 @@ function toItem(r: BackendReport): ReportListItem {
     status: r.status,
     summary: summaryOf(r.description),
     createdAt: r.createdAt,
+    archivedAt: r.archivedAt ?? null,
   };
 }
 
@@ -43,6 +48,7 @@ function toReport(r: BackendReport): Report {
     description: r.description,
     targetId: r.targetId ?? null,
     reporterEmail: r.reporter?.email ?? '',
+    target: r.target ?? null,
     timeline: [...(r.timeline ?? [])].sort(
       (a, b) => new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime(),
     ),
@@ -57,6 +63,7 @@ export class RealReportApi implements ReportApi {
         status: params.status,
         priority: params.priority,
         targetType: params.targetType,
+        archived: params.archived ? true : undefined,
       },
     });
     return toPaginated(res, toItem);
@@ -68,6 +75,16 @@ export class RealReportApi implements ReportApi {
 
   async addNote(id: string, title: string) {
     await http.post(`/admin/reports/${id}/timeline`, { title });
+    return this.getById(id);
+  }
+
+  async setArchived(id: string, archived: boolean) {
+    await http.patch(`/admin/reports/${id}/${archived ? 'archive' : 'unarchive'}`, {});
+    return this.getById(id);
+  }
+
+  async takeAction(id: string, action: ReportAction, note?: string) {
+    await http.post(`/admin/reports/${id}/action`, { action, note: note || undefined });
     return this.getById(id);
   }
 
