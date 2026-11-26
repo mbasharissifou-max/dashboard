@@ -245,7 +245,7 @@ export default function ServicesPage() {
         <Button
           onClick={() => {
             if (providers.length > 0) {
-              openCreateForProvider(providers[0].id, providers[0].category);
+              openCreateForProvider(providers[0].id);
             } else {
               toast.error('No service providers available yet to create listing for.');
             }
@@ -347,7 +347,7 @@ export default function ServicesPage() {
                           </Button>
                           <Button
                             size="sm"
-                            onClick={() => openCreateForProvider(p.id, p.category)}
+                            onClick={() => openCreateForProvider(p.id)}
                             className="bg-navy text-xs text-white hover:bg-navy/90"
                           >
                             + Post Listing
