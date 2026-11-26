@@ -1,4 +1,5 @@
 export type CommunityEventStatus = 'draft' | 'published';
+export type EventApprovalStatus = 'pending' | 'approved' | 'rejected';
 export type CommunityEventType = 'event' | 'announcement';
 
 export interface CommunityEventListItem {
@@ -6,6 +7,8 @@ export interface CommunityEventListItem {
   title: string;
   type: CommunityEventType;
   status: CommunityEventStatus;
+  approvalStatus: EventApprovalStatus;
+  rejectionReason: string | null;
   startsAt: string;
   location: string;
   organizer: string;
@@ -32,5 +35,6 @@ export interface EventAttendee {
 
 export interface EventListFilters {
   status?: CommunityEventStatus;
+  approvalStatus?: EventApprovalStatus;
   type?: CommunityEventType;
 }

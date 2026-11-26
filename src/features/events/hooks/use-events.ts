@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { eventApi } from '../api/event-api';
 import type { ListQueryParams } from '@/infrastructure/api/types/pagination';
-import type { UpdateEventDto, CreateEventDto } from '../api/event-api';
 import type { EventListFilters } from '@/entities/event/model/types';
 
 export const eventKeys = {
@@ -35,10 +34,18 @@ export function useEventAttendees(id: string | null) {
   });
 }
 
-export function useUpdateEvent() {
+export function useApproveEvent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, dto }: { id: string; dto: UpdateEventDto }) => eventApi.update(id, dto),
+    mutationFn: (id: string) => eventApi.approve(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all }),
+  });
+}
+
+export function useRejectEvent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => eventApi.reject(id, reason),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all }),
   });
 }
@@ -63,14 +70,6 @@ export function useDeleteEvent() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => eventApi.remove(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all }),
-  });
-}
-
-export function useCreateEvent() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (dto: CreateEventDto) => eventApi.create(dto),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: eventKeys.all }),
   });
 }

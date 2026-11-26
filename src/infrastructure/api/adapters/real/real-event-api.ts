@@ -1,12 +1,13 @@
 import { http } from '../../http/http-client';
 import { listQuery, toPaginated, type BackendPage } from './shared';
-import type { CreateEventDto, EventApi, UpdateEventDto } from '@/features/events/api/event-api';
+import type { EventApi } from '@/features/events/api/event-api';
 import type { ListQueryParams } from '../../types/pagination';
 import type {
   CommunityEvent,
   CommunityEventListItem,
   CommunityEventStatus,
   CommunityEventType,
+  EventApprovalStatus,
   EventAttendee,
   EventListFilters,
 } from '@/entities/event/model/types';
@@ -16,6 +17,8 @@ interface BackendEvent {
   title: string;
   type: CommunityEventType;
   status: CommunityEventStatus;
+  approvalStatus: EventApprovalStatus;
+  rejectionReason?: string | null;
   startsAt: string;
   endsAt?: string | null;
   location?: string | null;
@@ -34,9 +37,11 @@ function toItem(e: BackendEvent): CommunityEventListItem {
     title: e.title,
     type: e.type,
     status: e.status,
+    approvalStatus: e.approvalStatus,
+    rejectionReason: e.rejectionReason ?? null,
     startsAt: e.startsAt,
     location: e.location ?? '',
-    organizer: e.poster?.name ?? 'HouseOPS Admin',
+    organizer: e.poster?.name ?? 'HouseOPS',
     installation: e.installation?.name ?? '—',
     attendeeCount: e.attendeeCount ?? 0,
   };
@@ -57,7 +62,7 @@ function toEvent(e: BackendEvent): CommunityEvent {
 export class RealEventApi implements EventApi {
   async list(params: ListQueryParams & EventListFilters = {}) {
     const res = await http.get<BackendPage<BackendEvent>>('/admin/events', {
-      query: { ...listQuery(params), status: params.status, type: params.type },
+      query: { ...listQuery(params), status: params.status, approvalStatus: params.approvalStatus, type: params.type },
     });
     return toPaginated(res, toItem);
   }
@@ -66,13 +71,12 @@ export class RealEventApi implements EventApi {
     return toEvent(await http.get<BackendEvent>(`/admin/events/${id}`));
   }
 
-  async create(dto: CreateEventDto) {
-    const res = await http.post<BackendEvent>('/admin/events', dto);
-    return toEvent(res);
+  async approve(id: string) {
+    return toEvent(await http.post<BackendEvent>(`/admin/events/${id}/approve`, {}));
   }
 
-  async update(id: string, dto: UpdateEventDto) {
-    return toEvent(await http.patch<BackendEvent>(`/admin/events/${id}`, dto));
+  async reject(id: string, reason: string) {
+    return toEvent(await http.post<BackendEvent>(`/admin/events/${id}/reject`, { reason }));
   }
 
   async publish(id: string) {
