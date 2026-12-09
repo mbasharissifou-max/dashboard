@@ -41,3 +41,6 @@ next-env.d.ts
 branch_structure.json
 temp_auto_push.bat
 temp_interactive_push.bat
+
+# keep the template committed
+!.env.example
